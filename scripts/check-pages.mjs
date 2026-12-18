@@ -21,6 +21,7 @@ for (const entry of entries) {
 const manifest = JSON.parse(readFileSync(join(root, 'assets/manifest.json'), 'utf8'));
 for (const item of manifest.assets) {
   if (item.modelUrl) asset(item.modelUrl);
+  if (['island','dog','link','craft','carousel'].includes(item.id)) asset(item.modelUrl.replace('model.glb', 'park.glb'));
   if (item.thumbnail) asset(item.thumbnail);
   if (item.id === 'link') asset(item.modelUrl.replace('model.glb', 'route.json'));
 }

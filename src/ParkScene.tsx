@@ -6,6 +6,7 @@ import { applyParkPalette } from './parkPalette';
 import { applyIslandTexturePreset } from './islandTexturePreset';
 import {OrbitControls} from 'three/examples/jsm/controls/OrbitControls.js';
 import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js';
+import {MeshoptDecoder} from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import {RoomEnvironment} from 'three/examples/jsm/environments/RoomEnvironment.js';
 import type {AssetRecord} from './types';
 import {loadAssetMotion,type AssetMotion} from './assetMotion';
@@ -17,6 +18,7 @@ import FinderResourcePreview, {type FinderResource} from './components/FinderRes
 import './park.css';
 import './okr.css';
 
+const PARK_MODELS=['island','link','craft','carousel','dog'];
 const DOG_PHOTOS:FinderResource[]=Array.from({length:8},(_,index)=>({
   id:index+1,label:`小狗相册 · ${index+1} / 8`,file:`${String(index+1).padStart(2,'0')}.jpg`,
   src:publicUrl(`/media/dog-gallery/${String(index+1).padStart(2,'0')}.jpg`),
@@ -49,7 +51,9 @@ export default function ParkScene(){
   },[objective]);
   const [paused,setPaused]=useState(()=>matchMedia('(prefers-reduced-motion: reduce)').matches);
   const pausedRef=useRef(paused);pausedRef.current=paused||dogPhoto!==null;
-  const [loaded,setLoaded]=useState(0),[error,setError]=useState(''),[retry,setRetry]=useState(0);
+  const wake=useRef(()=>{});
+  useEffect(()=>wake.current(),[paused,dogPhoto]);
+  const [loading,setLoading]=useState(true),[loaded,setLoaded]=useState(0),[error,setError]=useState(''),[retry,setRetry]=useState(0);
   useEffect(()=>{
     const preference=matchMedia('(prefers-reduced-motion: reduce)');
     const update=()=>setPaused(preference.matches);
@@ -71,7 +75,7 @@ export default function ParkScene(){
     const fromFade=new Map<string,number>();
     const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)');
     let renderer:THREE.WebGLRenderer;
-    setLoaded(0);setError('');
+    setLoaded(0);setLoading(true);setError('');
     try{renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:'high-performance'});}catch{setError('浏览器无法启动 3D 场景，请启用硬件加速后重试。');return;}
     renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.setClearColor(0xffffff,1);
     renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1;
@@ -80,14 +84,18 @@ export default function ParkScene(){
     const scene=new THREE.Scene();scene.background=new THREE.Color(0xffffff);
     const camera=new THREE.OrthographicCamera(-6,6,5.4,-5.4,.1,100);
     const controls=new OrbitControls(camera,canvas);controls.enableDamping=true;controls.dampingFactor=.08;controls.minZoom=.65;controls.maxZoom=3;controls.maxPolarAngle=Math.PI*.47;controls.minPolarAngle=.2;controls.enablePan=false;
+    function schedule(){
+      if(!disposed&&!frame&&!document.hidden)frame=requestAnimationFrame(tick);
+    }
+    wake.current=schedule;
     const onKey=(event:KeyboardEvent)=>{
       if(event.code==='Space'){event.preventDefault();setPaused(p=>!p);}
       else if(event.key==='1'||event.key==='2'||event.key==='3'){event.preventDefault();navigateOkr(`o${event.key}` as ObjectiveId);}
       else if(event.key==='4'&&!selectedRef.current){event.preventDefault();setDogPhoto(0);}
-      else if(event.key==='+'||event.key==='='||event.key==='-'){event.preventDefault();if(selectedRef.current)return;camera.zoom=THREE.MathUtils.clamp(camera.zoom*(event.key==='-'?.9:1.1),controls.minZoom,controls.maxZoom);camera.updateProjectionMatrix();needsRender=true;}
+      else if(event.key==='+'||event.key==='='||event.key==='-'){event.preventDefault();if(selectedRef.current)return;camera.zoom=THREE.MathUtils.clamp(camera.zoom*(event.key==='-'?.9:1.1),controls.minZoom,controls.maxZoom);camera.updateProjectionMatrix();needsRender=true;schedule();}
       else if(event.key.startsWith('Arrow')){event.preventDefault();const orbit=new THREE.Spherical().setFromVector3(camera.position.clone().sub(controls.target));if(event.key==='ArrowLeft')orbit.theta-=.1;if(event.key==='ArrowRight')orbit.theta+=.1;if(event.key==='ArrowUp')orbit.phi-=.1;if(event.key==='ArrowDown')orbit.phi+=.1;orbit.phi=THREE.MathUtils.clamp(orbit.phi,controls.minPolarAngle,controls.maxPolarAngle);camera.position.copy(controls.target).add(new THREE.Vector3().setFromSpherical(orbit));controls.update();needsRender=true;}
     };canvas.addEventListener('keydown',onKey);
-    controls.addEventListener('change',()=>{needsRender=true;});
+    controls.addEventListener('change',()=>{needsRender=true;schedule();});
     reset.current=()=>{camera.position.set(.2,12.5,17);camera.zoom=1;controls.target.set(0,1.7,0);camera.updateProjectionMatrix();controls.update();};reset.current();
     function destination(){
       const box=focused?bounds.get(focused):null;
@@ -104,21 +112,29 @@ export default function ParkScene(){
       const shiftX=half*aspect*(1-2*centerX)*viewMix,shiftY=half*(2*centerY-1)*viewMix;
       camera.left=-half*aspect+shiftX;camera.right=half*aspect+shiftX;camera.top=half+shiftY;camera.bottom=-half+shiftY;camera.updateProjectionMatrix();
     }
-    focusModel.current=(id)=>{
-      if(!ready)return;
+    function focus(id:string|null){
+      canvas.dataset.focused=id??'park';
       if(id===focused&&!needsFit)return;
       if(!focused&&id&&viewMix<.001&&!needsFit){parkPosition.copy(camera.position);parkTarget.copy(controls.target);parkZoom=camera.zoom;}
       focused=id;controls.enableZoom=!id;fromPosition.copy(camera.position);fromTarget.copy(controls.target);fromZoom=camera.zoom;fromHalf=half;fromMix=viewMix;
       fromFade.clear();fades.forEach((v,k)=>fromFade.set(k,v));
       transition=0;needsFit=true;controls.enabled=false;canvas.style.cursor=focused?'grab':'';
-      canvas.dataset.focused=focused??'park';
-    };
+      canvas.dataset.transitioning='true';
+    }
     const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2();
+    const pickBounds=new THREE.Box3();
     function pick(event:PointerEvent):ObjectiveId|'dog'|null{
       if(!ready||focused||needsFit)return null;
       const rect=canvas.getBoundingClientRect();pointer.set((event.clientX-rect.left)/rect.width*2-1,-(event.clientY-rect.top)/rect.height*2+1);
       raycaster.setFromCamera(pointer,camera);
-      const candidates=[...OBJECTIVES.map(o=>objects.get(o.model)),objects.get('dog')].filter((o):o is THREE.Group=>!!o);
+      // Reject empty space before testing individual triangles. The rides move inside
+      // their footprints, while the dog moves freely across the deck.
+      const candidates:THREE.Group[]=[];
+      for(const {model} of OBJECTIVES){
+        const object=objects.get(model);
+        if(object&&raycaster.ray.intersectsBox(pickBounds.copy(bounds.get(model)!).expandByScalar(.4)))candidates.push(object);
+      }
+      if(dog)candidates.push(dog);
       const hit=raycaster.intersectObjects(candidates,true)[0];if(!hit)return null;
       let object:THREE.Object3D|null=hit.object;
       while(object&&!object.name.startsWith('park-'))object=object.parent;
@@ -126,29 +142,47 @@ export default function ParkScene(){
       return OBJECTIVES.find(o=>`park-${o.model}`===object?.name)?.id??null;
     }
     let pressed:{x:number;y:number;id:ObjectiveId|'dog'|null}|null=null;
-    const pointerDown=(event:PointerEvent)=>{if(event.button===0)pressed={x:event.clientX,y:event.clientY,id:pick(event)};};
-    const pointerMove=(event:PointerEvent)=>{if(!event.buttons&&!focused)canvas.style.cursor=pick(event)?'pointer':'grab';};
+    let hover:PointerEvent|null=null;
+    const pointerDown=(event:PointerEvent)=>{hover=null;if(event.button===0)pressed={x:event.clientX,y:event.clientY,id:pick(event)};};
+    const pointerMove=(event:PointerEvent)=>{if(ready&&!event.buttons&&!focused){hover=event;schedule();}};
     const pointerUp=(event:PointerEvent)=>{const down=pressed;pressed=null;if(down?.id&&Math.hypot(event.clientX-down.x,event.clientY-down.y)<6&&pick(event)===down.id){if(down.id==='dog')setDogPhoto(0);else navigateOkr(down.id);}};
-    const pointerCancel=()=>{pressed=null;};
+    const pointerCancel=()=>{pressed=null;hover=null;};
     canvas.addEventListener('pointerdown',pointerDown);canvas.addEventListener('pointermove',pointerMove);canvas.addEventListener('pointerup',pointerUp);canvas.addEventListener('pointercancel',pointerCancel);
     const pmrem=new THREE.PMREMGenerator(renderer),room=new RoomEnvironment(),env=pmrem.fromScene(room,.04);scene.environment=env.texture;scene.environmentIntensity=.4;room.dispose();pmrem.dispose();
     scene.add(new THREE.HemisphereLight(0xf2f5ff,0xc6bfd2,.65));
     const key=new THREE.DirectionalLight(0xffffff,1.6);key.position.set(-4,10,7);key.castShadow=true;key.shadow.mapSize.set(1024,1024);Object.assign(key.shadow.camera,{left:-8,right:8,top:8,bottom:-8,near:.1,far:35});key.shadow.normalBias=.035;key.shadow.bias=-.00015;scene.add(key);
     const fill=new THREE.DirectionalLight(0xc9ddff,.5);fill.position.set(6,5,-5);scene.add(fill);
     // The complete park floats in the page, with no ground plane to receive its shadow.
-    const resize=()=>{width=element.clientWidth;height=Math.max(element.clientHeight,1);const layout=getComputedStyle(element);detailWidth=parseFloat(layout.getPropertyValue('--okr-panel-width'))||1008;detailRight=parseFloat(layout.getPropertyValue('--okr-panel-right'))||48;aspect=width/height;half=destination().half;project();renderer.setSize(width,height);renderer.clear();needsRender=true;};
+    const resize=()=>{width=element.clientWidth;height=Math.max(element.clientHeight,1);const layout=getComputedStyle(element);detailWidth=parseFloat(layout.getPropertyValue('--okr-panel-width'))||1008;detailRight=parseFloat(layout.getPropertyValue('--okr-panel-right'))||48;aspect=width/height;half=destination().half;project();renderer.setSize(width,height);renderer.clear();needsRender=true;schedule();};
     const observer=new ResizeObserver(resize);observer.observe(element);resize();
     let route:Point[]=[],stop=0,rest=0,walkTime=0,uiTimer=0,shadowTimer=0;let dogShadow:THREE.Mesh|undefined;
     const clock=new THREE.Clock();
+    // Full-screen previews are portals appended to body. Freeze the blurred scene behind them.
+    let previewOpen=!!document.querySelector('dialog.preview-overlay');
+    const previews=new MutationObserver(()=>{
+      previewOpen=!!document.querySelector('dialog.preview-overlay');
+      schedule();
+    });
+    previews.observe(document.body,{childList:true});
+    document.addEventListener('visibilitychange',schedule);
     function tick(){
-      if(disposed)return;frame=requestAnimationFrame(tick);const dt=Math.min(clock.getDelta(),.05);
-      if(ready&&needsFit){
+      frame=0;
+      if(disposed||!ready||document.hidden)return;
+      if(!clock.running)clock.start();
+      const dt=Math.min(clock.getDelta(),.05);
+      if(hover&&!needsFit){canvas.style.cursor=pick(hover)?'pointer':'grab';hover=null;}
+      const running=!pausedRef.current&&!previewOpen;
+      if(needsFit){
         transition=Math.min(1,transition+(reduceMotion.matches?1:dt/1.05));
         const ease=1-Math.pow(1-transition,4),goal=destination();
         camera.position.lerpVectors(fromPosition,goal.position,ease);controls.target.lerpVectors(fromTarget,goal.target,ease);camera.zoom=THREE.MathUtils.lerp(fromZoom,goal.zoom,ease);
         half=THREE.MathUtils.lerp(fromHalf,goal.half,ease);viewMix=THREE.MathUtils.lerp(fromMix,focused?1:0,ease);project();
         objects.forEach((object,id)=>{
-          const fade=THREE.MathUtils.lerp(fromFade.get(id)??1,!focused||id===focused?1:0,Math.min(1,ease*1.5));fades.set(id,fade);object.visible=fade>.001;
+          const fade=THREE.MathUtils.lerp(fromFade.get(id)??0,!focused||id===focused?1:0,Math.min(1,ease*1.5));
+          if(fades.get(id)===fade)return;
+          fades.set(id,fade);
+          if(object.visible!==(fade>.001))renderer.shadowMap.needsUpdate=true;
+          object.visible=fade>.001;
           for(const state of surfaceStates.get(id)??[]){
             const transparent=state.transparent||fade<.999;
             if(state.material.transparent!==transparent){state.material.transparent=transparent;state.material.needsUpdate=true;}
@@ -156,15 +190,15 @@ export default function ParkScene(){
           }
         });
         if(dogShadow)dogShadow.visible=!focused;
-        renderer.shadowMap.needsUpdate=true;needsRender=true;
+        if(transition===1)renderer.shadowMap.needsUpdate=true;
+        needsRender=true;
         if(transition===1){needsFit=false;controls.enabled=true;canvas.dataset.transitioning='false';}
-        else canvas.dataset.transitioning='true';
+
       }
-      const running=ready&&!pausedRef.current&&!document.hidden;
       motions.forEach((motion,id)=>motion.setPlayback?.(running&&(!focused||id===focused)));
       if(running){
         motions.forEach((motion,id)=>{if(!focused||id===focused)motion.update(dt);});
-        shadowTimer+=dt;if(shadowTimer>=1/20){renderer.shadowMap.needsUpdate=true;shadowTimer=0;}
+        shadowTimer+=dt;if(shadowTimer>=1/12){renderer.shadowMap.needsUpdate=true;shadowTimer=0;}
       }
       if(dog&&mixer&&action&&running&&!focused){
         if(rest>0){rest-=dt;canvas.dataset.dogState='resting';}
@@ -178,51 +212,105 @@ export default function ParkScene(){
         }
       }
       if(dogShadow&&dog){dogShadow.position.set(dog.position.x,DECK_Y+.004,dog.position.z);dogShadow.rotation.z=-dog.rotation.y;}
-      uiTimer+=dt;if(uiTimer>.15&&dog){canvas.dataset.dogPosition=JSON.stringify([dog.position.x,dog.position.y,dog.position.z]);canvas.dataset.dogTime=walkTime.toFixed(3);canvas.dataset.paused=String(pausedRef.current);canvas.dataset.motionTimes=JSON.stringify(Object.fromEntries([...motions].map(([id,motion])=>[id,Number(motion.time.toFixed(3))])));uiTimer=0;}
-      controls.update();if(ready&&(needsRender||!pausedRef.current&&!document.hidden)){
+      uiTimer+=dt;if(uiTimer>.15||!running){
+        if(dog){canvas.dataset.dogPosition=JSON.stringify([dog.position.x,dog.position.y,dog.position.z]);canvas.dataset.dogTime=walkTime.toFixed(3);}
+        canvas.dataset.paused=String(!running);canvas.dataset.motionTimes=JSON.stringify(Object.fromEntries([...motions].map(([id,motion])=>[id,Number(motion.time.toFixed(3))])));uiTimer=0;}
+      controls.update();if(needsRender||running){
         renderer.render(scene,camera);
         needsRender=false;
       }
+      if(running||needsFit||hover)schedule();
+      else clock.stop();
     }
-    tick();
     const controller=new AbortController();
-    (async()=>{
-      try{
-        const res=await fetch(publicUrl('/assets/manifest.json'),{signal:controller.signal});if(!res.ok)throw new Error('无法读取模型清单');const manifest=await res.json() as {assets:AssetRecord[]};const loader=new GLTFLoader();
-        for(const id of ['island','link','craft','carousel','dog']){
-          const asset=manifest.assets.find(a=>a.id===id);if(!asset?.modelUrl)throw new Error(`缺少 ${id} 模型`);
-          const makeMotion=await loadAssetMotion(asset,controller.signal);
-          const gltf=await loader.loadAsync(publicUrl(asset.modelUrl));if(disposed){release(gltf.scene);return;}
-          const root=gltf.scene;if(id==='carousel')applyCarouselPalette(root);applyParkPalette(root,id);if(id==='island')applyIslandTexturePreset(root);root.updateMatrixWorld(true);const box=new THREE.Box3().setFromObject(root,id!=='dog'),center=box.getCenter(new THREE.Vector3());
-          if(makeMotion)motions.set(id,makeMotion(root));
-          const wrapper=new THREE.Group();wrapper.name=`park-${id}`;
-          if(id==='island')wrapper.add(root);
-          else{
-            const normalizer=new THREE.Group();normalizer.position.set(-center.x,-box.min.y,-center.z);normalizer.add(root);wrapper.add(normalizer);
-            if(id==='dog'){
-              wrapper.scale.setScalar(DOG_SCALE);wrapper.position.set(0,DECK_Y,2.8);dog=wrapper;mixer=new THREE.AnimationMixer(root);
-              const clip=gltf.animations.find(c=>c.name==='Walk_InPlace');if(!clip)throw new Error('小柴犬缺少步行动画');action=mixer.clipAction(clip);action.play();mixer.update(0);
-              const textureCanvas=document.createElement('canvas');textureCanvas.width=textureCanvas.height=64;const ctx=textureCanvas.getContext('2d')!;const gradient=ctx.createRadialGradient(32,32,0,32,32,32);gradient.addColorStop(0,'rgba(48,40,56,0.24)');gradient.addColorStop(1,'rgba(48,40,56,0)');ctx.fillStyle=gradient;ctx.fillRect(0,0,64,64);
-              dogShadow=new THREE.Mesh(new THREE.PlaneGeometry(.52,.72),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(textureCanvas),transparent:true,depthWrite:false}));dogShadow.rotation.x=-Math.PI/2;scene.add(dogShadow);
-            }else {const place=PARK_LAYOUT.find(p=>p.id===id)!;wrapper.scale.setScalar(place.scale);wrapper.position.set(place.x,DECK_Y,place.z);}
-          }
-          root.traverse(o=>{if(o instanceof THREE.Mesh){o.castShadow=id!=='dog'&&!o.userData.noShadow;o.receiveShadow=id!=='dog'&&!o.userData.noShadow;const materials=Array.isArray(o.material)?o.material:[o.material];for(const m of materials){if(m instanceof THREE.MeshPhysicalMaterial&&m.transmission>0){m.transmission=0;m.transparent=true;m.opacity=.24;m.depthWrite=false;o.castShadow=false;}}if(id==='island'&&materials.every(m=>/enamel|seam/i.test(m.name))){o.castShadow=false;o.receiveShadow=false;}}});
-          scene.add(wrapper);objects.set(id,wrapper);fades.set(id,1);wrapper.updateMatrixWorld(true);bounds.set(id,new THREE.Box3().setFromObject(wrapper,true));
-          const seen=new Set<THREE.Material>();const states:{material:THREE.Material;opacity:number;transparent:boolean;depthWrite:boolean}[]=[];
-          wrapper.traverse(object=>{if(object instanceof THREE.Mesh)for(const material of Array.isArray(object.material)?object.material:[object.material])if(!seen.has(material)){seen.add(material);states.push({material,opacity:material.opacity,transparent:material.transparent,depthWrite:material.depthWrite});}});
-          surfaceStates.set(id,states);setLoaded(n=>n+1);
+    const {signal}=controller;
+    const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+    const manifest=fetch(publicUrl('/assets/manifest.json'),{signal}).then(async res=>{
+      if(!res.ok)throw new Error('无法读取模型清单');
+      return await res.json() as {assets:AssetRecord[]};
+    });
+    const modelLoads=new Map<string,Promise<void>>();
+    async function loadModel(id:string){
+      const asset=(await manifest).assets.find(a=>a.id===id);
+      if(!asset?.modelUrl)throw new Error(`缺少 ${id} 模型`);
+      const url=publicUrl(asset.modelUrl.replace(/model\.glb$/,'park.glb'));
+      const [makeMotion,bytes]=await Promise.all([
+        loadAssetMotion(asset,signal),
+        fetch(url,{signal}).then(async response=>{
+          if(!response.ok)throw new Error(`无法读取 ${id} 模型`);
+          return response.arrayBuffer();
+        }),
+      ]);
+      if(disposed)return;
+      const gltf=await loader.parseAsync(bytes,'');
+      if(disposed){release(gltf.scene);return;}
+      const root=gltf.scene;
+      if(id==='carousel')applyCarouselPalette(root);
+      applyParkPalette(root,id);
+      if(id==='island')applyIslandTexturePreset(root);
+      root.updateMatrixWorld(true);
+      const box=id==='island'?null:new THREE.Box3().setFromObject(root,id!=='dog');
+      if(makeMotion)motions.set(id,makeMotion(root));
+      const wrapper=new THREE.Group();wrapper.name=`park-${id}`;
+      if(!box)wrapper.add(root);
+      else{
+        const center=box.getCenter(new THREE.Vector3());
+        const normalizer=new THREE.Group();normalizer.position.set(-center.x,-box.min.y,-center.z);normalizer.add(root);wrapper.add(normalizer);
+        if(id==='dog'){
+          wrapper.scale.setScalar(DOG_SCALE);wrapper.position.set(0,DECK_Y,2.8);dog=wrapper;mixer=new THREE.AnimationMixer(root);
+          const clip=gltf.animations.find(c=>c.name==='Walk_InPlace');if(!clip)throw new Error('小柴犬缺少步行动画');action=mixer.clipAction(clip);action.play();mixer.update(0);
+          const textureCanvas=document.createElement('canvas');textureCanvas.width=textureCanvas.height=64;const ctx=textureCanvas.getContext('2d')!;const gradient=ctx.createRadialGradient(32,32,0,32,32,32);gradient.addColorStop(0,'rgba(48,40,56,0.24)');gradient.addColorStop(1,'rgba(48,40,56,0)');ctx.fillStyle=gradient;ctx.fillRect(0,0,64,64);
+          dogShadow=new THREE.Mesh(new THREE.PlaneGeometry(.52,.72),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(textureCanvas),transparent:true,depthWrite:false}));dogShadow.rotation.x=-Math.PI/2;dogShadow.visible=false;scene.add(dogShadow);
+        }else {const place=PARK_LAYOUT.find(p=>p.id===id)!;wrapper.scale.setScalar(place.scale);wrapper.position.set(place.x,DECK_Y,place.z);}
+      }
+      root.traverse(o=>{if(o instanceof THREE.Mesh){o.castShadow=id!=='dog'&&!o.userData.noShadow;o.receiveShadow=id!=='dog'&&!o.userData.noShadow;const materials=Array.isArray(o.material)?o.material:[o.material];for(const m of materials){if(m instanceof THREE.MeshPhysicalMaterial&&m.transmission>0){m.transmission=0;m.transparent=true;m.opacity=.24;m.depthWrite=false;o.castShadow=false;}}if(id==='island'&&materials.every(m=>/enamel|seam/i.test(m.name))){o.castShadow=false;o.receiveShadow=false;}}});
+      wrapper.visible=false;scene.add(wrapper);objects.set(id,wrapper);fades.set(id,0);
+      wrapper.updateMatrixWorld(true);
+      if(id!=='dog'&&id!=='island')bounds.set(id,new THREE.Box3().setFromObject(wrapper,true));
+      const seen=new Set<THREE.Material>();const states:{material:THREE.Material;opacity:number;transparent:boolean;depthWrite:boolean}[]=[];
+      wrapper.traverse(object=>{if(object instanceof THREE.Mesh)for(const material of Array.isArray(object.material)?object.material:[object.material])if(!seen.has(material)){seen.add(material);states.push({material,opacity:material.opacity,transparent:material.transparent,depthWrite:material.depthWrite});}});
+      surfaceStates.set(id,states);setLoaded(n=>n+1);
+    }
+    // A deep link only needs its own ride. Share in-flight requests across route changes.
+    let request=0;
+    focusModel.current=async id=>{
+      const token=++request;
+      const required=id?[id]:PARK_MODELS;
+      setError('');
+      if(required.some(name=>!objects.has(name))){
+        setLoading(true);canvas.dataset.loaded='false';
+        try{
+          await Promise.all(required.map(name=>{
+            if(!modelLoads.has(name))modelLoads.set(name,loadModel(name));
+            return modelLoads.get(name);
+          }));
+        }catch(e){
+          if(!disposed&&token===request)setError(e instanceof Error?e.message:'模型加载失败，请重试。');
+          return;
         }
-        ready=true;canvas.dataset.loaded='true';canvas.dataset.models='5';renderer.shadowMap.needsUpdate=true;focusModel.current(selectedRef.current);
-      }catch(e){if(!disposed)setError(e instanceof Error?e.message:'模型加载失败，请重试。');}
-    })();
-    return()=>{disposed=true;controller.abort();cancelAnimationFrame(frame);observer.disconnect();canvas.removeEventListener('keydown',onKey);canvas.removeEventListener('pointerdown',pointerDown);canvas.removeEventListener('pointermove',pointerMove);canvas.removeEventListener('pointerup',pointerUp);canvas.removeEventListener('pointercancel',pointerCancel);focusModel.current=()=>{};controls.dispose();mixer?.stopAllAction();motions.forEach(motion=>motion.dispose());release(scene);env.dispose();key.shadow.dispose();renderer.dispose();canvas.remove();reset.current=()=>{};};
+      }
+      if(disposed||token!==request)return;
+      if(!ready){
+        for(const [name,object] of objects){
+          object.visible=!id||name===id;
+          fades.set(name,object.visible?1:0);
+        }
+        if(dogShadow)dogShadow.visible=!id;
+        ready=true;
+      }
+      focus(id);
+      canvas.dataset.loaded='true';canvas.dataset.models=String(objects.size);
+      renderer.shadowMap.needsUpdate=true;needsRender=true;setLoading(false);schedule();
+    };
+    focusModel.current(selectedRef.current);
+    return()=>{disposed=true;wake.current=()=>{};previews.disconnect();document.removeEventListener('visibilitychange',schedule);controller.abort();cancelAnimationFrame(frame);observer.disconnect();canvas.removeEventListener('keydown',onKey);canvas.removeEventListener('pointerdown',pointerDown);canvas.removeEventListener('pointermove',pointerMove);canvas.removeEventListener('pointerup',pointerUp);canvas.removeEventListener('pointercancel',pointerCancel);focusModel.current=()=>{};controls.dispose();mixer?.stopAllAction();motions.forEach(motion=>motion.dispose());release(scene);env.dispose();key.shadow.dispose();renderer.dispose();canvas.remove();reset.current=()=>{};};
   },[retry]);
   return <ParkViewport><main className={`park-page ${objective?'has-objective':''}`}>
     <header className="park-header">
       {objective ? <button className="park-model-back" onClick={()=>navigateOkr(null)}>Back</button> : <div className="park-identity"><a href="#park" className="park-brand" aria-label="Lucas‘ World，回到参考视角" onClick={()=>{if(!objective)reset.current();}}><img src={publicUrl("/branding/lucas-world-v004.svg")} width="956" height="245" alt="Lucas‘ World" draggable={false}/></a><p className="park-motto">½ Fun + ½ Math</p></div>}
     </header>
     <section className="park-stage" aria-label={objective?`${objective.title} 独立模型`:'完整乐园'}><div className="park-canvas" ref={host}/>
-      {loaded<5&&!error&&<div className="park-loading" role="status"><span/>加密努力中 · {loaded}/5</div>}
+      {loading&&!error&&<div className="park-loading" role="status"><span/>加密努力中{!objective&&` · ${loaded}/5`}</div>}
       {error&&<div className="park-loading" role="alert"><p>{error}</p><button onClick={()=>setRetry(n=>n+1)}>重新加载</button></div>}
     </section>
     <OkrDetails objective={objective??lastObjective} kr={objective?route.kr:0} variant={route.variant} open={!!objective}/>
