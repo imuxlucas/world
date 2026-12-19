@@ -21,8 +21,7 @@ export default function WorkflowFinder({ thumbnail = false }: {thumbnail?:boolea
   const [preview,setPreview] = useState<number|null>(null);
   return <div className={`workflow-finder-stage ${thumbnail?'finder-thumbnail':''}`} role={thumbnail?undefined:'group'} aria-label={thumbnail?undefined:'团队工作流资产 · Finder 桌面'} aria-hidden={thumbnail||undefined} onClick={()=>setSelected(null)}>
     <div className="workflow-finder">
-    <img className="finder-chrome" src={ROOT+'2.png'} alt="" draggable={false}
-      onError={event=>{event.currentTarget.onerror=null;event.currentTarget.src=ROOT+'paper-bg.png';}}/>
+    <img className="finder-chrome" src={ROOT+'paper-bg.png'} alt="" draggable={false}/>
     <div className="finder-files">
       {FILES.map((item,index)=>{
         const images=<><img className="finder-file-default" src={`${ROOT}${item.id}default.png`} alt="" draggable={false}/><img className="finder-file-selected" src={`${ROOT}${item.id}hover.png`} alt="" draggable={false}/></>;

@@ -16,6 +16,10 @@ import PortfolioTimeline from './components/PortfolioTimeline';
 import type { KrVariant } from './okrContent';
 
 
+// Render the original previews only when refreshing the static thumbnails locally.
+// A thumbnail otherwise mounts an entire demo iframe or decodes full-size media.
+const renderThumbs = import.meta.env.DEV && new URLSearchParams(location.search).has('renderThumbs');
+
 function Cover({ objective, index, thumbnail = false }: { objective: Objective; index: number; thumbnail?: boolean }) {
   if (objective.id === 'o3' && index === 0 && thumbnail) return <DotsThumbnail />;
   if (objective.id === 'o3' && index === 2 && thumbnail) return <CraftDesktopThumbnail />;
@@ -66,6 +70,13 @@ function CaseStage({ result, objective, index, variant, active }: { result: KeyR
 
 export default function OkrDetails({ objective, kr, variant, open }: { objective: Objective; kr: number; variant: KrVariant; open: boolean }) {
   const panel = useRef<HTMLElement>(null);
+  // Keep the shell for the slide transition, but release hidden media and demo iframes.
+  const [keepContent, setKeepContent] = useState(false);
+  useEffect(() => {
+    if (open) { setKeepContent(true); return; }
+    const timeout = window.setTimeout(() => setKeepContent(false), 850);
+    return () => window.clearTimeout(timeout);
+  }, [open]);
   const scroll = useRef<HTMLDivElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const displayed = useKrTransition(objective, kr, open, variant);
@@ -92,7 +103,7 @@ export default function OkrDetails({ objective, kr, variant, open }: { objective
       navigateOkr(objective.id, next.index, next.variant);
     }
   }}>
-    <div className="okr-scroll" ref={scroll}>
+    {(open || keepContent) && <div className="okr-scroll" ref={scroll}>
       <div className="okr-editorial">
         <header className="okr-heading" key={objective.id}>
           <h1 id="objective-title" ref={heading} tabIndex={-1}>{objective.title}</h1>
@@ -100,7 +111,11 @@ export default function OkrDetails({ objective, kr, variant, open }: { objective
         </header>
         <nav className={`okr-index ${entries.length === 4 ? 'has-four-entries' : ''}`} aria-label={`${objective.title} 关键结果目录`}>
           {entries.map(({ item, index: i, variant: entryVariant }, entryIndex) => <button key={`${i}-${entryVariant}`} className="okr-index-item" aria-current={activeEntry === entryIndex ? 'step' : undefined} onClick={() => navigateOkr(objective.id, i, entryVariant)} aria-label={`KR${i + 1}${entryVariant === 'comparison' ? ' · Before / After 案例' : entryVariant === 'archive' ? ' · 历年作品' : ''} · ${item.weight}% · ${item.title}`}>
-            <div className="okr-index-thumb">{entryVariant === 'comparison' ? <PairedOrbit thumbnail /> : entryVariant === 'archive' ? <PortfolioTimeline thumbnail /> : objective.id==='o1'&&i===0?<WorkflowFolderThumbnail/>:objective.id==='o1'&&i===1?<WorkflowDesktopThumbnail/>:objective.id==='o1'&&i===2?<WorkflowFinder thumbnail/>:<Cover objective={objective} index={i} thumbnail />}</div>
+            <div className="okr-index-thumb">
+              {renderThumbs ? (
+                entryVariant === 'comparison' ? <PairedOrbit thumbnail /> : entryVariant === 'archive' ? <PortfolioTimeline thumbnail /> : objective.id==='o1'&&i===0?<WorkflowFolderThumbnail/>:objective.id==='o1'&&i===1?<WorkflowDesktopThumbnail/>:objective.id==='o1'&&i===2?<WorkflowFinder thumbnail/>:<Cover objective={objective} index={i} thumbnail />
+              ) : <img src={publicUrl(`/media/park-thumbnails/${objective.id}-${entryIndex}.png`)} alt="" width="336" height="189" decoding="async" />}
+            </div>
           </button>)}
         </nav>
         <article className="okr-story" data-transition={displayed.phase} data-text-transition={displayed.textPhase} aria-busy={displayed.phase !== 'idle'} aria-label={`KR${displayed.kr + 1} 详情`}>
@@ -115,6 +130,6 @@ export default function OkrDetails({ objective, kr, variant, open }: { objective
           <div className="okr-evidence" key={`body-${contentKey}`}><p><KrAnimatedText text={copy.action} /></p><p><KrAnimatedText text={copy.acceptance} /></p></div>
         </article>
       </div>
-    </div>
+    </div>}
   </section>;
 }

@@ -13,6 +13,7 @@
 .okr-index { position: sticky; top: 23px; grid-column: 2; grid-row: 2; }
 .okr-index-item { display: block; width: 100%; padding: 0; text-align: left; background: none; color: #92958f; margin-bottom: 22px; }
 .okr-index-thumb { position: relative; border-radius: 7px; padding: 3px; border: 1px solid transparent; margin: -4px -4px 10px; opacity: .55; transition: opacity .25s, border-color .25s; }
+.okr-index-thumb > img { display: block; width: 100%; height: auto; }
 .okr-index-item.is-active .okr-index-thumb { opacity: 1; border-color: #969a91; }
 .okr-index-item:hover .okr-index-thumb { opacity: 1; }
 .okr-index-meta { display: flex; justify-content: space-between; font-size: 8px; letter-spacing: .5px; margin-bottom: 5px; }

@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { Objective, KrVariant } from './okrContent';
 
 // Keep exit timing in sync with the bounded character stagger in okr.css.
@@ -18,8 +18,12 @@ export function useKrTransition(objective: Objective, kr: number, open: boolean,
     return () => query.removeEventListener('change', update);
   }, []);
 
+  const wasOpen = useRef(open);
   useLayoutEffect(() => {
-    if (!open || reducedMotion || displayed.objective.id !== objective.id) {
+    const opening = open && !wasOpen.current;
+    wasOpen.current = open;
+    if (!open) { setPhase('idle'); return; }
+    if (opening || reducedMotion || displayed.objective.id !== objective.id) {
       if (displayed.objective !== objective || displayed.kr !== kr || displayed.variant !== variant) setDisplayed({ objective, kr, variant });
       setPhase('idle');
       return;
@@ -45,5 +49,8 @@ export function useKrTransition(objective: Objective, kr: number, open: boolean,
     return () => window.clearTimeout(timer);
   }, [phase, displayed]);
 
-  return { ...displayed, phase, textPhase: animateText ? phase : 'idle' };
+  // On re-entry, avoid mounting the previous case while the layout effect resets it.
+  const current = open && (!wasOpen.current || displayed.objective.id !== objective.id)
+    ? { objective, kr, variant } : displayed;
+  return { ...current, phase, textPhase: animateText ? phase : 'idle' };
 }

@@ -66,7 +66,8 @@ export default function ParkScene(){
     const objects=new Map<string,THREE.Group>();
     const bounds=new Map<string,THREE.Box3>();
     // Opacity is restored exactly, including glass and custom hologram materials.
-    const surfaceStates=new Map<string,{material:THREE.Material;opacity:number;transparent:boolean;depthWrite:boolean}[]>();
+    type SurfaceState={material:THREE.Material;opacity:number;transparent:boolean;depthWrite:boolean;blending:THREE.Blending};
+    const surfaceStates=new Map<string,SurfaceState[]>();
     const fades=new Map<string,number>();
     let focused:string|null=null,transition=0,viewMix=0,fromMix=0,needsFit=false;
     const fromPosition=new THREE.Vector3(),fromTarget=new THREE.Vector3();let fromZoom=1;
@@ -141,13 +142,29 @@ export default function ParkScene(){
       if(object?.name==='park-dog')return 'dog';
       return OBJECTIVES.find(o=>`park-${o.model}`===object?.name)?.id??null;
     }
-    let pressed:{x:number;y:number;id:ObjectiveId|'dog'|null}|null=null;
+    const tapRadius=6;
+    let pressed:{pointerId:number;x:number;y:number;id:ObjectiveId|'dog'}|null=null;
     let hover:PointerEvent|null=null;
-    const pointerDown=(event:PointerEvent)=>{hover=null;if(event.button===0)pressed={x:event.clientX,y:event.clientY,id:pick(event)};};
-    const pointerMove=(event:PointerEvent)=>{if(ready&&!event.buttons&&!focused){hover=event;schedule();}};
-    const pointerUp=(event:PointerEvent)=>{const down=pressed;pressed=null;if(down?.id&&Math.hypot(event.clientX-down.x,event.clientY-down.y)<6&&pick(event)===down.id){if(down.id==='dog')setDogPhoto(0);else navigateOkr(down.id);}};
+    const pointerDown=(event:PointerEvent)=>{
+      hover=null;
+      const id=event.isPrimary&&event.button===0?pick(event):null;
+      pressed=id?{pointerId:event.pointerId,x:event.clientX,y:event.clientY,id}:null;
+    };
+    const movedBeyondTap=(event:PointerEvent)=>pressed&&Math.hypot(event.clientX-pressed.x,event.clientY-pressed.y)>=tapRadius;
+    const pointerMove=(event:PointerEvent)=>{
+      // Once a drag starts, returning to the press point cannot turn it back into a tap.
+      if(pressed?.pointerId===event.pointerId&&(movedBeyondTap(event)||event.getCoalescedEvents?.().some(movedBeyondTap)))pressed=null;
+      if(ready&&!event.buttons&&!focused){hover=event;schedule();}
+    };
+    const pointerUp=(event:PointerEvent)=>{
+      if(pressed?.pointerId!==event.pointerId)return;
+      const id=pressed.id,dragged=movedBeyondTap(event);
+      pressed=null;
+      if(dragged||pick(event)!==id)return;
+      if(id==='dog')setDogPhoto(0);else navigateOkr(id);
+    };
     const pointerCancel=()=>{pressed=null;hover=null;};
-    canvas.addEventListener('pointerdown',pointerDown);canvas.addEventListener('pointermove',pointerMove);canvas.addEventListener('pointerup',pointerUp);canvas.addEventListener('pointercancel',pointerCancel);
+    canvas.addEventListener('pointerdown',pointerDown);canvas.addEventListener('pointermove',pointerMove);canvas.addEventListener('pointerup',pointerUp);canvas.addEventListener('pointercancel',pointerCancel);canvas.addEventListener('lostpointercapture',pointerCancel);
     const pmrem=new THREE.PMREMGenerator(renderer),room=new RoomEnvironment(),env=pmrem.fromScene(room,.04);scene.environment=env.texture;scene.environmentIntensity=.4;room.dispose();pmrem.dispose();
     scene.add(new THREE.HemisphereLight(0xf2f5ff,0xc6bfd2,.65));
     const key=new THREE.DirectionalLight(0xffffff,1.6);key.position.set(-4,10,7);key.castShadow=true;key.shadow.mapSize.set(1024,1024);Object.assign(key.shadow.camera,{left:-8,right:8,top:8,bottom:-8,near:.1,far:35});key.shadow.normalBias=.035;key.shadow.bias=-.00015;scene.add(key);
@@ -184,9 +201,11 @@ export default function ParkScene(){
           if(object.visible!==(fade>.001))renderer.shadowMap.needsUpdate=true;
           object.visible=fade>.001;
           for(const state of surfaceStates.get(id)??[]){
-            const transparent=state.transparent||fade<.999;
-            if(state.material.transparent!==transparent){state.material.transparent=transparent;state.material.needsUpdate=true;}
-            state.material.opacity=state.opacity*fade;state.material.depthWrite=fade<.999?false:state.depthWrite;
+            const {material}=state,fading=fade<.999;
+            material.transparent=state.transparent||fading;
+            if(!state.transparent&&state.blending===THREE.NormalBlending)material.blending=fading?THREE.NormalBlending:THREE.NoBlending;
+            material.opacity=state.opacity*fade;
+            material.depthWrite=fading?false:state.depthWrite;
           }
         });
         if(dogShadow)dogShadow.visible=!focused;
@@ -267,8 +286,24 @@ export default function ParkScene(){
       wrapper.visible=false;scene.add(wrapper);objects.set(id,wrapper);fades.set(id,0);
       wrapper.updateMatrixWorld(true);
       if(id!=='dog'&&id!=='island')bounds.set(id,new THREE.Box3().setFromObject(wrapper,true));
-      const seen=new Set<THREE.Material>();const states:{material:THREE.Material;opacity:number;transparent:boolean;depthWrite:boolean}[]=[];
-      wrapper.traverse(object=>{if(object instanceof THREE.Mesh)for(const material of Array.isArray(object.material)?object.material:[object.material])if(!seen.has(material)){seen.add(material);states.push({material,opacity:material.opacity,transparent:material.transparent,depthWrite:material.depthWrite});}});
+      const seen=new Set<THREE.Material>(),states:SurfaceState[]=[];
+      wrapper.traverse(object=>{
+        if(!(object instanceof THREE.Mesh))return;
+        for(const material of Array.isArray(object.material)?object.material:[object.material]){
+          if(seen.has(material))continue;
+          seen.add(material);
+          const {opacity,transparent,depthWrite,blending}=material;
+          states.push({material,opacity,transparent,depthWrite,blending});
+          // NoBlending keeps solid meshes in the opaque pass without Three's OPAQUE
+          // shader define. Fading then only changes blend state and the opacity uniform.
+          if(!transparent&&blending===THREE.NormalBlending){
+            material.blending=THREE.NoBlending;
+            if(material.side===THREE.DoubleSide)material.forceSinglePass=true;
+          }
+        }
+      });
+      // Queue compilation as each model arrives, overlapping the remaining downloads.
+      renderer.compile(wrapper,camera,scene);
       surfaceStates.set(id,states);setLoaded(n=>n+1);
     }
     // A deep link only needs its own ride. Share in-flight requests across route changes.
@@ -303,7 +338,7 @@ export default function ParkScene(){
       renderer.shadowMap.needsUpdate=true;needsRender=true;setLoading(false);schedule();
     };
     focusModel.current(selectedRef.current);
-    return()=>{disposed=true;wake.current=()=>{};previews.disconnect();document.removeEventListener('visibilitychange',schedule);controller.abort();cancelAnimationFrame(frame);observer.disconnect();canvas.removeEventListener('keydown',onKey);canvas.removeEventListener('pointerdown',pointerDown);canvas.removeEventListener('pointermove',pointerMove);canvas.removeEventListener('pointerup',pointerUp);canvas.removeEventListener('pointercancel',pointerCancel);focusModel.current=()=>{};controls.dispose();mixer?.stopAllAction();motions.forEach(motion=>motion.dispose());release(scene);env.dispose();key.shadow.dispose();renderer.dispose();canvas.remove();reset.current=()=>{};};
+    return()=>{disposed=true;wake.current=()=>{};previews.disconnect();document.removeEventListener('visibilitychange',schedule);controller.abort();cancelAnimationFrame(frame);observer.disconnect();canvas.removeEventListener('keydown',onKey);canvas.removeEventListener('pointerdown',pointerDown);canvas.removeEventListener('pointermove',pointerMove);canvas.removeEventListener('pointerup',pointerUp);canvas.removeEventListener('pointercancel',pointerCancel);canvas.removeEventListener('lostpointercapture',pointerCancel);focusModel.current=()=>{};controls.dispose();mixer?.stopAllAction();motions.forEach(motion=>motion.dispose());release(scene);env.dispose();key.shadow.dispose();renderer.dispose();canvas.remove();reset.current=()=>{};};
   },[retry]);
   return <ParkViewport><main className={`park-page ${objective?'has-objective':''}`}>
     <header className="park-header">

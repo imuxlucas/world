@@ -25,6 +25,9 @@ for (const item of manifest.assets) {
   if (item.thumbnail) asset(item.thumbnail);
   if (item.id === 'link') asset(item.modelUrl.replace('model.glb', 'route.json'));
 }
+for (const [id, count] of [['o1', 3], ['o2', 4], ['o3', 4]]) {
+  for (let i = 0; i < count; i++) asset(`/media/park-thumbnails/${id}-${i}.png`);
+}
 for (const file of readdirSync(join(root, 'assets')).filter(name => name.endsWith('.css'))) {
   const css = readFileSync(join(root, 'assets', file), 'utf8');
   for (const match of css.matchAll(/url\(["']?(\/world\/[^"')]+)["']?\)/g)) asset(match[1]);
@@ -35,7 +38,7 @@ for (let id = 1; id <= 7; id++) for (const state of ['before', 'after']) {
   asset(`/media/kr1-comparison/${id}${state}-preview.jpg`);
 }
 for (const cover of ['ai-see', 'aha-moment', 'grok-bot']) asset(`/media/workflow-folder/${cover}.png`);
-for (const file of ['6.mp4', '9.mp4', 'wda-poster.png', 'iconic-heart-poster.png']) asset(`/media/workflow-finder/v2/${file}`);
+for (const file of ['paper-bg.png', '6.mp4', '9.mp4', 'wda-poster.png', 'iconic-heart-poster.png']) asset(`/media/workflow-finder/v2/${file}`);
 for (const name of ['vr-2018', 'untitled-2021', 'exploration-2024']) {
   asset(`/media/portfolio-timeline/${name}.mp4`);
   asset(`/media/portfolio-timeline/${name}.jpg`);
