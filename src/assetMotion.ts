@@ -144,7 +144,7 @@ export function createCarouselMotion(root: THREE.Object3D): AssetMotion {
   });
 }
 
-export function createCraftMotion(root: THREE.Object3D): AssetMotion {
+export function createCraftMotion(root: THREE.Object3D, deferVideo = false): AssetMotion {
   const neon = root.getObjectByName('craft_neon');
   if (!neon) throw new Error('Craft 缺少霓虹灯管');
   const tubes: THREE.Object3D[] = [];
@@ -153,7 +153,7 @@ export function createCraftMotion(root: THREE.Object3D): AssetMotion {
   const originalTubes = tubes.map(node => ({node, parent: node.parent!, matrix: node.matrix.clone()}));
   const rotor = new THREE.Group(); rotor.name = 'craft-core-neon-rotor'; neon.add(rotor);
   root.updateMatrixWorld(true); tubes.forEach(node => rotor.attach(node)); rotor.scale.set(1.28, 1, 1.28);
-  const hologram = createCraftHologram(root);
+  const hologram = createCraftHologram(root, deferVideo);
   const pulses: {material: THREE.MeshStandardMaterial; intensity: number; phase: number}[] = [];
   const originalMaterials: {mesh: THREE.Mesh; material: THREE.Material | THREE.Material[]}[] = [];
   const clones = new Map<THREE.Material, THREE.MeshStandardMaterial>();
@@ -210,7 +210,7 @@ export function createCraftMotion(root: THREE.Object3D): AssetMotion {
   return motion;
 }
 
-export async function loadAssetMotion(asset: AssetRecord, signal?: AbortSignal) {
+export async function loadAssetMotion(asset: Pick<AssetRecord, 'id' | 'modelUrl'>, signal?: AbortSignal, deferVideo = false) {
   if (asset.id === 'link' && asset.modelUrl) {
     const response = await fetch(publicUrl(asset.modelUrl.replace(/[^/]+$/, 'route.json')), {signal});
     if (!response.ok) throw new Error('无法读取摩天轮轨道');
@@ -218,7 +218,7 @@ export async function loadAssetMotion(asset: AssetRecord, signal?: AbortSignal) 
     return (root: THREE.Object3D) => createLinkMotion(root, route);
   }
   if (asset.id === 'carousel') return createCarouselMotion;
-  if (asset.id === 'craft') return createCraftMotion;
+  if (asset.id === 'craft') return (root: THREE.Object3D) => createCraftMotion(root, deferVideo);
   return undefined;
 }
 import { publicUrl } from './publicUrl';

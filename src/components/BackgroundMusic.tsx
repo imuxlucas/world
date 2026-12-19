@@ -18,5 +18,5 @@ export default function BackgroundMusic() {
       player.pause();
     };
   }, []);
-  return <audio ref={audio} src={publicUrl("/media/audio/thirsty-instrumental.mp3")} loop preload="auto" aria-hidden="true" />;
+  return <audio ref={audio} src={publicUrl("/media/audio/thirsty-instrumental.mp3")} loop preload="none" aria-hidden="true" />;
 }

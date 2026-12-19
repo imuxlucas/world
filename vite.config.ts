@@ -1,9 +1,10 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
+import { parkDownloads } from './scripts/park-downloads.mjs';
 
 export default defineConfig(({ mode }) => ({
   base: mode === 'pages' ? '/world/' : '/',
-  plugins: [react()],
+  plugins: [react(), parkDownloads()],
   server: { host: '127.0.0.1', port: 5178, strictPort: true },
   build: {
     rollupOptions: {

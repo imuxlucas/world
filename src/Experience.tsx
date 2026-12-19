@@ -1,4 +1,6 @@
 import {lazy,Suspense,useEffect,useState} from 'react';
+import {preloadPark} from './parkDownloads';
+preloadPark();
 const Studio=lazy(()=>import('./App'));
 const Park=lazy(()=>import('./ParkScene'));
 export default function Experience(){

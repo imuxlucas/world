@@ -8,7 +8,7 @@ import {OrbitControls} from 'three/examples/jsm/controls/OrbitControls.js';
 import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js';
 import {MeshoptDecoder} from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import {RoomEnvironment} from 'three/examples/jsm/environments/RoomEnvironment.js';
-import type {AssetRecord} from './types';
+import {downloadParkModel,firstModels,parkAssets} from './parkDownloads';
 import {loadAssetMotion,type AssetMotion} from './assetMotion';
 import {PARK_LAYOUT,DECK_Y,DOG_SCALE,DOG_STOPS,findPath,walkable,distance,type Point} from './parkNavigation';
 import {OBJECTIVES,readOkrRoute,navigateOkr,type ObjectiveId} from './okrContent';
@@ -18,7 +18,7 @@ import FinderResourcePreview, {type FinderResource} from './components/FinderRes
 import './park.css';
 import './okr.css';
 
-const PARK_MODELS=['island','link','craft','carousel','dog'];
+const PARK_MODELS=Object.keys(parkAssets);
 const DOG_PHOTOS:FinderResource[]=Array.from({length:8},(_,index)=>({
   id:index+1,label:`小狗相册 · ${index+1} / 8`,file:`${String(index+1).padStart(2,'0')}.jpg`,
   src:publicUrl(`/media/dog-gallery/${String(index+1).padStart(2,'0')}.jpg`),
@@ -53,6 +53,7 @@ export default function ParkScene(){
   const pausedRef=useRef(paused);pausedRef.current=paused||dogPhoto!==null;
   const wake=useRef(()=>{});
   useEffect(()=>wake.current(),[paused,dogPhoto]);
+  const [interactive,setInteractive]=useState(false);
   const [loading,setLoading]=useState(true),[loaded,setLoaded]=useState(0),[error,setError]=useState(''),[retry,setRetry]=useState(0);
   useEffect(()=>{
     const preference=matchMedia('(prefers-reduced-motion: reduce)');
@@ -76,7 +77,7 @@ export default function ParkScene(){
     const fromFade=new Map<string,number>();
     const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)');
     let renderer:THREE.WebGLRenderer;
-    setLoaded(0);setLoading(true);setError('');
+    setLoaded(0);setInteractive(false);setLoading(true);setError('');
     try{renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:'high-performance'});}catch{setError('浏览器无法启动 3D 场景，请启用硬件加速后重试。');return;}
     renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.setClearColor(0xffffff,1);
     renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1;
@@ -133,9 +134,9 @@ export default function ParkScene(){
       const candidates:THREE.Group[]=[];
       for(const {model} of OBJECTIVES){
         const object=objects.get(model);
-        if(object&&raycaster.ray.intersectsBox(pickBounds.copy(bounds.get(model)!).expandByScalar(.4)))candidates.push(object);
+        if(object?.visible&&raycaster.ray.intersectsBox(pickBounds.copy(bounds.get(model)!).expandByScalar(.4)))candidates.push(object);
       }
-      if(dog)candidates.push(dog);
+      if(dog?.visible)candidates.push(dog);
       const hit=raycaster.intersectObjects(candidates,true)[0];if(!hit)return null;
       let object:THREE.Object3D|null=hit.object;
       while(object&&!object.name.startsWith('park-'))object=object.parent;
@@ -208,18 +209,18 @@ export default function ParkScene(){
             material.depthWrite=fading?false:state.depthWrite;
           }
         });
-        if(dogShadow)dogShadow.visible=!focused;
+        if(dogShadow)dogShadow.visible=!focused&&objects.has('dog');
         if(transition===1)renderer.shadowMap.needsUpdate=true;
         needsRender=true;
         if(transition===1){needsFit=false;controls.enabled=true;canvas.dataset.transitioning='false';}
 
       }
-      motions.forEach((motion,id)=>motion.setPlayback?.(running&&(!focused||id===focused)));
+      motions.forEach((motion,id)=>motion.setPlayback?.(running&&(focused?id===focused:objects.size===PARK_MODELS.length)));
       if(running){
         motions.forEach((motion,id)=>{if(!focused||id===focused)motion.update(dt);});
         shadowTimer+=dt;if(shadowTimer>=1/12){renderer.shadowMap.needsUpdate=true;shadowTimer=0;}
       }
-      if(dog&&mixer&&action&&running&&!focused){
+      if(dog?.visible&&mixer&&action&&running&&!focused){
         if(rest>0){rest-=dt;canvas.dataset.dogState='resting';}
         else {
           if(!route.length){const goal=DOG_STOPS[stop++%DOG_STOPS.length];route=findPath(dog.position,goal);if(!route.length)rest=1;}
@@ -244,21 +245,12 @@ export default function ParkScene(){
     const controller=new AbortController();
     const {signal}=controller;
     const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-    const manifest=fetch(publicUrl('/assets/manifest.json'),{signal}).then(async res=>{
-      if(!res.ok)throw new Error('无法读取模型清单');
-      return await res.json() as {assets:AssetRecord[]};
-    });
     const modelLoads=new Map<string,Promise<void>>();
     async function loadModel(id:string){
-      const asset=(await manifest).assets.find(a=>a.id===id);
-      if(!asset?.modelUrl)throw new Error(`缺少 ${id} 模型`);
-      const url=publicUrl(asset.modelUrl.replace(/model\.glb$/,'park.glb'));
+      const asset=parkAssets[id];
       const [makeMotion,bytes]=await Promise.all([
-        loadAssetMotion(asset,signal),
-        fetch(url,{signal}).then(async response=>{
-          if(!response.ok)throw new Error(`无法读取 ${id} 模型`);
-          return response.arrayBuffer();
-        }),
+        loadAssetMotion(asset,signal,true),
+        downloadParkModel(asset,signal),
       ]);
       if(disposed)return;
       const gltf=await loader.parseAsync(bytes,'');
@@ -283,7 +275,7 @@ export default function ParkScene(){
         }else {const place=PARK_LAYOUT.find(p=>p.id===id)!;wrapper.scale.setScalar(place.scale);wrapper.position.set(place.x,DECK_Y,place.z);}
       }
       root.traverse(o=>{if(o instanceof THREE.Mesh){o.castShadow=id!=='dog'&&!o.userData.noShadow;o.receiveShadow=id!=='dog'&&!o.userData.noShadow;const materials=Array.isArray(o.material)?o.material:[o.material];for(const m of materials){if(m instanceof THREE.MeshPhysicalMaterial&&m.transmission>0){m.transmission=0;m.transparent=true;m.opacity=.24;m.depthWrite=false;o.castShadow=false;}}if(id==='island'&&materials.every(m=>/enamel|seam/i.test(m.name))){o.castShadow=false;o.receiveShadow=false;}}});
-      wrapper.visible=false;scene.add(wrapper);objects.set(id,wrapper);fades.set(id,0);
+      wrapper.visible=false;scene.add(wrapper);
       wrapper.updateMatrixWorld(true);
       if(id!=='dog'&&id!=='island')bounds.set(id,new THREE.Box3().setFromObject(wrapper,true));
       const seen=new Set<THREE.Material>(),states:SurfaceState[]=[];
@@ -302,51 +294,82 @@ export default function ParkScene(){
           }
         }
       });
-      // Queue compilation as each model arrives, overlapping the remaining downloads.
-      renderer.compile(wrapper,camera,scene);
-      surfaceStates.set(id,states);setLoaded(n=>n+1);
+      // Never make a mesh visible while the GPU is compiling its programs.
+      // Otherwise the first render of a late ride can block an active drag.
+      await renderer.compileAsync(wrapper,camera,scene);
+      if(disposed)return;
+      objects.set(id,wrapper);fades.set(id,0);
+      surfaceStates.set(id,states);
+      canvas.dataset.models=String(objects.size);
+      setLoaded(objects.size);
     }
-    // A deep link only needs its own ride. Share in-flight requests across route changes.
+    // A deep link requests only its ride. In the park, allow interaction as soon as
+    // the deck and one ride are present. Late arrivals must respect the current route.
     let request=0;
     focusModel.current=async id=>{
       const token=++request;
       const required=id?[id]:PARK_MODELS;
       setError('');
-      if(required.some(name=>!objects.has(name))){
-        setLoading(true);canvas.dataset.loaded='false';
+      function present(){
+        if(disposed||token!==request)return;
+        const complete=required.every(name=>objects.has(name));
+        setLoading(!complete);
+        canvas.dataset.loaded=String(complete);
+        const canExplore=objects.has('island')&&OBJECTIVES.some(o=>objects.has(o.model));
+        if(!(id?complete:canExplore))return;
+        if(!ready||(!id&&!focused&&!needsFit)){
+          for(const [name,object] of objects){
+            object.visible=!id||name===id;
+            fades.set(name,object.visible?1:0);
+          }
+          if(dogShadow)dogShadow.visible=!id&&objects.has('dog');
+        }
+        if(!ready||focused!==id)focus(id);
+        if(!ready){
+          ready=true;setInteractive(true);canvas.dataset.interactive='true';
+        }
+        renderer.shadowMap.needsUpdate=true;needsRender=true;schedule();
+      }
+      present();
+      const add=async (name:string)=>{
+        if(disposed||token!==request)return;
+        if(objects.has(name))return;
+        // Failed requests are evicted independently so retry keeps all loaded meshes.
+        if(!modelLoads.has(name)){
+          modelLoads.set(name,loadModel(name).catch(error=>{modelLoads.delete(name);throw error;}));
+        }
         try{
-          await Promise.all(required.map(name=>{
-            if(!modelLoads.has(name))modelLoads.set(name,loadModel(name));
-            return modelLoads.get(name);
-          }));
-        }catch(e){
-          if(!disposed&&token===request)setError(e instanceof Error?e.message:'模型加载失败，请重试。');
-          return;
+          await modelLoads.get(name);
+          present();
+        }catch{
+          if(!disposed&&token===request)setError('部分模型加载失败，请重试。');
         }
+      };
+      if(!id&&!ready){
+        // Reserve bandwidth for a usable scene. A single slow or failed request
+        // must not prevent the remaining rides from starting.
+        const initial=firstModels.map(add);
+        await Promise.race(initial);
+        await Promise.all([...initial,...required.filter(name=>!firstModels.includes(name)).map(add)]);
+      }else{
+        await Promise.all(required.map(add));
       }
-      if(disposed||token!==request)return;
-      if(!ready){
-        for(const [name,object] of objects){
-          object.visible=!id||name===id;
-          fades.set(name,object.visible?1:0);
-        }
-        if(dogShadow)dogShadow.visible=!id;
-        ready=true;
-      }
-      focus(id);
-      canvas.dataset.loaded='true';canvas.dataset.models=String(objects.size);
-      renderer.shadowMap.needsUpdate=true;needsRender=true;setLoading(false);schedule();
     };
     focusModel.current(selectedRef.current);
-    return()=>{disposed=true;wake.current=()=>{};previews.disconnect();document.removeEventListener('visibilitychange',schedule);controller.abort();cancelAnimationFrame(frame);observer.disconnect();canvas.removeEventListener('keydown',onKey);canvas.removeEventListener('pointerdown',pointerDown);canvas.removeEventListener('pointermove',pointerMove);canvas.removeEventListener('pointerup',pointerUp);canvas.removeEventListener('pointercancel',pointerCancel);canvas.removeEventListener('lostpointercapture',pointerCancel);focusModel.current=()=>{};controls.dispose();mixer?.stopAllAction();motions.forEach(motion=>motion.dispose());release(scene);env.dispose();key.shadow.dispose();renderer.dispose();canvas.remove();reset.current=()=>{};};
+    return()=>{disposed=true;wake.current=()=>{};previews.disconnect();document.removeEventListener('visibilitychange',schedule);controller.abort();cancelAnimationFrame(frame);observer.disconnect();canvas.removeEventListener('keydown',onKey);canvas.removeEventListener('pointerdown',pointerDown);canvas.removeEventListener('pointermove',pointerMove);canvas.removeEventListener('pointerup',pointerUp);canvas.removeEventListener('pointercancel',pointerCancel);canvas.removeEventListener('lostpointercapture',pointerCancel);focusModel.current=()=>{};controls.dispose();mixer?.stopAllAction();canvas.remove();reset.current=()=>{};
+      // Three polls the material programs until compileAsync resolves.
+      void Promise.allSettled(modelLoads.values()).then(()=>{
+        motions.forEach(motion=>motion.dispose());release(scene);env.dispose();key.shadow.dispose();renderer.dispose();
+      });
+    };
   },[retry]);
   return <ParkViewport><main className={`park-page ${objective?'has-objective':''}`}>
     <header className="park-header">
       {objective ? <button className="park-model-back" onClick={()=>navigateOkr(null)}>Back</button> : <div className="park-identity"><a href="#park" className="park-brand" aria-label="Lucas‘ World，回到参考视角" onClick={()=>{if(!objective)reset.current();}}><img src={publicUrl("/branding/lucas-world-v004.svg")} width="956" height="245" alt="Lucas‘ World" draggable={false}/></a><p className="park-motto">½ Fun + ½ Math</p></div>}
     </header>
     <section className="park-stage" aria-label={objective?`${objective.title} 独立模型`:'完整乐园'}><div className="park-canvas" ref={host}/>
-      {loading&&!error&&<div className="park-loading" role="status"><span/>加密努力中{!objective&&` · ${loaded}/5`}</div>}
-      {error&&<div className="park-loading" role="alert"><p>{error}</p><button onClick={()=>setRetry(n=>n+1)}>重新加载</button></div>}
+      {loading&&!error&&<div className={`park-loading${interactive?' is-progressive':''}`} role="status"><span/>正在加载{!objective&&` · ${loaded}/${PARK_MODELS.length}`}</div>}
+      {error&&<div className={`park-loading${interactive?' is-progressive':''}`} role="alert"><p>{error}</p><button onClick={()=>loaded?focusModel.current(selectedRef.current):setRetry(n=>n+1)}>重新加载</button></div>}
     </section>
     <OkrDetails objective={objective??lastObjective} kr={objective?route.kr:0} variant={route.variant} open={!!objective}/>
     {dogPhoto!==null&&<FinderResourcePreview files={DOG_PHOTOS} index={dogPhoto} onIndexChange={setDogPhoto} onClose={()=>setDogPhoto(null)}/>}

@@ -7,7 +7,7 @@ export const HOLOGRAM_HEIGHT = 1.8;
 export const HOLOGRAM_WIDTH = HOLOGRAM_HEIGHT * 224 / 492;
 
 /** One video carries both RGB and its matte, keeping the two channels frame-exact. */
-export function createCraftHologram(root: THREE.Object3D) {
+export function createCraftHologram(root: THREE.Object3D, deferVideo = false) {
   const core = root.getObjectByName('craft_core');
   const pedestal = root.getObjectByName('Core_base');
   if (!core || !pedestal) throw new Error('Craft 缺少中央光柱底座');
@@ -94,6 +94,7 @@ export function createCraftHologram(root: THREE.Object3D) {
   };
   const tryPlay = () => {
     if (disposed || document.hidden || !requestedPlaying || playPending || !video.paused) return;
+    if (!video.hasAttribute('src')) video.src = VIDEO_URL;
     playPending = true;
     void video.play().catch(() => { lastBlockedAttempt = performance.now(); }).finally(() => { playPending = false; if (!requestedPlaying) video.pause(); });
   };
@@ -103,7 +104,8 @@ export function createCraftHologram(root: THREE.Object3D) {
   const visibility = () => { if (document.hidden) video.pause(); else tryPlay(); };
   window.addEventListener('pointerdown', retry); window.addEventListener('keydown', retry);
   document.addEventListener('visibilitychange', visibility);
-  document.body.appendChild(video); video.src = VIDEO_URL; video.load();
+  document.body.appendChild(video);
+  if (!deferVideo) { video.src = VIDEO_URL; video.load(); }
   return {
     group, video, image,
     setTime(time: number) { uniforms.uTime.value = time; },
