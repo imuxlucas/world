@@ -3,7 +3,7 @@ import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
 const root = 'dist';
-const entries = ['index.html', 'demos/lip-prompt/index.html', 'demos/tad-universal/index.html'];
+const entries = ['index.html', 'demos/lip-prompt/index.html', 'demos/tad-universal/index.html', 'stories/one-step/film/index.html'];
 let checked = 0;
 function asset(url) {
   const clean = decodeURIComponent(url.split(/[?#]/)[0]);
@@ -16,8 +16,9 @@ function asset(url) {
 for (const entry of entries) {
   const html = readFileSync(join(root, entry), 'utf8');
   assert(html.includes('/world/assets/'), `${entry} must use /world/`);
-  for (const match of html.matchAll(/(?:src|href)="(\/world\/[^"?#]+)(?:[^\"]*)"/g)) asset(match[1]);
+  for (const match of html.matchAll(/(?:src|href|poster|srcset)="(\/world\/[^"?#]+)(?:[^\"]*)"/g)) asset(match[1]);
 }
+assert(readdirSync(join(root, 'assets')).some(file => /^ams8-hero-.*\.glb$/.test(file)), 'Missing park aircraft');
 const manifest = JSON.parse(readFileSync(join(root, 'assets/manifest.json'), 'utf8'));
 for (const item of manifest.assets) {
   if (item.modelUrl) asset(item.modelUrl);

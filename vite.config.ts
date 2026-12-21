@@ -10,6 +10,7 @@ export default defineConfig(({ mode }) => ({
     rollupOptions: {
       input: {
         main: 'index.html',
+        oneStepFilm: 'stories/one-step/film/index.html',
         tadUniversal: 'demos/tad-universal/index.html',
         lipPrompt: 'demos/lip-prompt/index.html',
       },

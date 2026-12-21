@@ -1,0 +1,467 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="description" content="Lucas 的两次产品设计实践。为 AMS 八周年设计一段飞行体验，在妙思帮助广告主复盘投放表现。">
+  <title>设计之前，先设计结果 · Lucas’ World</title>
+  <link rel="stylesheet" href="./film.css">
+</head>
+<body>
+  <header>
+    <a class="brand" href="../../../#park" aria-label="返回 Lucas’ World"><img src="../engraving/mark.svg" alt="Lucas’ World"></a>
+    <a id="home" href="#reel">设计之前，先设计结果</a>
+    <div class="space"></div>
+    <button id="index" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><path d="M3 5h18M3 12h18M3 19h12"/></svg>目录</button>
+  </header>
+  <nav id="outline" aria-label="项目章节"></nav>
+  <main id="reel">
+    <article>
+      <div id="intro">
+        <div class="case-cover" role="group" aria-label="设计思考的两个转变">
+          <div class="cover-grid" aria-hidden="true">
+            <i style="left:12%;top:80%"></i>
+            <i style="left:23%;top:53%"></i>
+            <i style="left:31%;top:74%"></i>
+            <i style="left:37%;top:36%"></i>
+            <i style="left:53%;top:70%"></i>
+            <i style="left:57%;top:46%"></i>
+            <i style="left:65%;top:27%"></i>
+          </div>
+          <span class="axis-left">要做什么</span>
+          <span class="axis-right">要解决什么问题</span>
+          <span class="axis-bottom">交付了什么</span>
+          <span class="axis-top">带来了什么改变</span>
+          <button class="cover-home" type="button" aria-label="暂停封面轮播" aria-describedby="cover-scene">
+            <span class="cover-page current" id="cover-scene">
+              <span class="cover-object">
+                <img class="cover-title" src="./media/cover/title.webp" alt="">
+                <span class="cover-cut">
+                  <img src="./media/home844.png" width="780" height="1688" fetchpriority="high" alt="首次进入，登机牌上是一句问候">
+                  <span class="poster-person cover-greeting" aria-hidden="true">Hi, lucasqrwang</span>
+                </span>
+              </span>
+              <img class="cover-ui" src="./media/home844.png" alt="">
+            </span>
+            <span class="cover-page" id="cover-game" aria-hidden="true">
+              <span class="cover-cake">
+                <img src="./media/cover/flight-cake.svg" width="390" height="5176" alt="飞行中的八周年蛋糕塔近景">
+              </span>
+              <span class="cover-object">
+                <img class="cover-storm" src="./media/cover/cloud.png" alt="">
+                <img class="cover-star" src="./media/cover/star.png" alt="">
+                <img class="cover-star" src="./media/cover/star.png" alt="">
+                <img class="cover-star" src="./media/cover/star.png" alt="">
+                <img class="cover-storm lower" src="./media/cover/cloud.png" alt="">
+                <span class="cover-shield" aria-hidden="true"></span>
+                <img class="cover-pilot" src="./media/cover/pilot.webp" alt="飞行挑战，收集星星，避开乌云">
+                <span class="cover-player" aria-hidden="true">lucasqrwang</span>
+              </span>
+              <span class="cover-ui" aria-hidden="true">
+                <img class="cover-bag" src="./media/cover/bag.png" alt="">
+                <img class="cover-bonus" src="./media/cover/star.png" alt="">
+                <img class="cover-hud" src="./media/cover/3-game.png" alt="">
+              </span>
+            </span>
+            <span class="cover-page" id="cover-poster" aria-hidden="true">
+              <span class="cover-object">
+                <span class="cover-cut">
+                  <img src="./media/cabinPoster.png" width="390" height="844" alt="庆生海报，舷窗外是大家一起点亮的蜡烛">
+                  <span class="poster-person" aria-hidden="true">lucasqrwang</span>
+                </span>
+                <span class="cover-hint" aria-hidden="true">左右滑动换风格</span>
+              </span>
+              <img class="cover-ui" src="./media/cabinPoster.png" alt="">
+            </span>
+          </button>
+        </div>
+        <h1 data-copy>设计之前，先设计结果</h1>
+        <div class="thought">
+          <strong class="question" data-copy>有我参与，结果会有什么不同？</strong>
+          <span class="author" aria-hidden="true">
+            <span>Lucas</span>
+          </span>
+        </div>
+      </div>
+
+      <section aria-labelledby="anniversary">
+        <div id="shot-1" data-nav="项目背景">
+          <h2 id="anniversary" class="kicker" data-copy>AMS 八周年</h2>
+          <h3 class="lead" data-copy>从一句「帮忙美化一下」开始</h3>
+          <p data-copy>这类需求我接过不少。画起来快，定稿却很慢。这次，摆在我面前的是一座八层高的蛋糕塔。AMS 八周年庆生游戏《飞8！原子鹅》已经有了试玩原型。玩家驾驶飞机一路向上，点亮塔顶的生日蜡烛。玩法和流程基本确定，秘书侧希望我优化蛋糕、飞机和游戏界面的视觉设计。</p>
+          <figure class="screens">
+            <img src="./media/home.jpeg" width="585" height="1266" alt="试玩首页，八层蛋糕和飞机">
+            <img src="./media/game.jpeg" width="585" height="1266" alt="飞行中的原子鹅与游戏界面">
+            <img src="./media/poster.jpeg" width="585" height="1266" alt="庆生海报，展示飞行成绩">
+            <figcaption data-copy>最初的试玩原型 · 首页、飞行挑战与庆生海报</figcaption>
+          </figure>
+        </div>
+
+        <div id="shot-2" data-nav="设计标准">
+          <h3 data-copy>先找到共同的判断标准</h3>
+          <p data-copy>过去做这类需求，我最怕的就是反复改稿。每个人都希望蛋糕好看，可聊到整体偏什么颜色、装饰怎么摆，就各有偏好。这一次，我想在出方案之前，先找到一个大家都认同的判断标准。</p>
+        </div>
+        <div id="shot-3">
+          <p data-copy>我的目光落在了塔顶的那颗草莓上。为什么蛋糕上一定要放草莓？它让人一眼认出这是个生日蛋糕，却也适合任何一场生日会。要决定这个位置留给什么，得先想清楚 AMS 八周年到底想表达什么。</p>
+          <figure class="details">
+            <div class="berry"><img src="./media/home.jpeg" alt="试玩首页局部，圈出数字 8 左侧的草莓"></div>
+            <img loading="lazy" src="./media/logo.png" alt="八周年标志，数字 8 化作螺旋桨">
+            <figcaption data-copy>试玩原型中的塔顶装饰与八周年 Logo</figcaption>
+          </figure>
+        </div>
+        <div id="shot-5" data-nav="视觉探索与提案">
+          <h3 data-copy>视觉探索与提案</h3>
+          <p id="shot-4" data-copy>延续八周年 Logo 中向上、协作与飞行的设计理念，我用 AI 生成了大量的蛋糕草图。按颜色、质感和装饰元素分类，我能说清每一版有什么不同，却很难回答哪一版更适合这次八周年。于是我从草图里归纳出三个故事，把提案时的问题从「哪张图更好看」换成了「飞完这一程，我们希望同事们记住什么？」</p>
+          <figure id="shot-6" class="loop proposals">
+            <button type="button" class="proposal-trigger proposal-pile" aria-label="展开三个故事" aria-controls="proposal-stories" hidden>
+              <img loading="lazy" decoding="async" alt="" src="./media/drafts/lilac.jpg" style="--x:16cqw;--y:16cqh;--turn:9deg;--scale:0.44;--col:0">
+              <img loading="lazy" decoding="async" alt="" src="./media/drafts/felt.jpg" style="--x:70cqw;--y:15cqh;--turn:-9deg;--scale:0.43;--col:2">
+              <img loading="lazy" decoding="async" alt="" src="./media/drafts/sky.jpg" style="--x:7cqw;--y:21cqh;--turn:-14deg;--scale:0.46;--col:0">
+              <img loading="lazy" decoding="async" alt="" src="./media/drafts/carousel.jpg" style="--x:48cqw;--y:15cqh;--turn:8deg;--scale:0.42;--col:1">
+              <img loading="lazy" decoding="async" alt="" src="./media/drafts/apricot.jpg" style="--x:83cqw;--y:18cqh;--turn:-4deg;--scale:0.48;--col:2">
+              <img loading="lazy" decoding="async" alt="" src="./media/drafts/island.jpg" style="--x:7cqw;--y:65cqh;--turn:-9deg;--scale:0.46;--col:0">
+              <img loading="lazy" decoding="async" alt="" src="./media/drafts/berry.jpg" style="--x:84cqw;--y:59cqh;--turn:10deg;--scale:0.43;--col:2">
+              <img loading="lazy" decoding="async" alt="" src="./media/drafts/check.jpg" style="--x:30cqw;--y:82cqh;--turn:-15deg;--scale:0.42;--col:0">
+              <img loading="lazy" decoding="async" alt="" src="./media/drafts/fruit.jpg" style="--x:70cqw;--y:80cqh;--turn:15deg;--scale:0.42;--col:2">
+              <img loading="lazy" decoding="async" alt="" src="./media/drafts/indigo.jpg" style="--x:38cqw;--y:18cqh;--turn:-13deg;--scale:0.44;--col:1">
+              <img loading="lazy" decoding="async" alt="" src="./media/drafts/aviation.jpg" style="--x:93cqw;--y:20cqh;--turn:14deg;--scale:0.45;--col:2">
+              <img loading="lazy" decoding="async" alt="" src="./media/drafts/geometry.jpg" style="--x:5cqw;--y:41cqh;--turn:10deg;--scale:0.43;--col:0">
+              <img loading="lazy" decoding="async" alt="" src="./media/drafts/flute.jpg" style="--x:48cqw;--y:43cqh;--turn:-12deg;--scale:0.45;--col:1">
+              <img loading="lazy" decoding="async" alt="" src="./media/drafts/pearl.jpg" style="--x:39cqw;--y:85cqh;--turn:8deg;--scale:0.44;--col:1">
+              <img loading="lazy" decoding="async" alt="" src="./media/drafts/sorbet.jpg" style="--x:59cqw;--y:20cqh;--turn:15deg;--scale:0.45;--col:1">
+              <img loading="lazy" decoding="async" alt="" src="./media/drafts/terracotta.jpg" style="--x:26cqw;--y:44cqh;--turn:18deg;--scale:0.43;--col:0">
+              <img loading="lazy" decoding="async" alt="" src="./media/drafts/velvet.jpg" style="--x:6cqw;--y:81cqh;--turn:13deg;--scale:0.46;--col:0">
+              <img loading="lazy" decoding="async" alt="" src="./media/drafts/cocoa.jpg" style="--x:60cqw;--y:83cqh;--turn:10deg;--scale:0.44;--col:1">
+              <img loading="lazy" decoding="async" alt="" src="./media/drafts/cloud.jpg" style="--x:29cqw;--y:20cqh;--turn:-6deg;--scale:0.46;--col:0">
+              <img loading="lazy" decoding="async" alt="" src="./media/drafts/soar.jpg" style="--x:92cqw;--y:45cqh;--turn:-8deg;--scale:0.55;--col:2">
+              <img loading="lazy" decoding="async" alt="" src="./media/drafts/club.jpg" style="--x:50cqw;--y:63cqh;--turn:6deg;--scale:0.48;--col:1">
+              <img loading="lazy" decoding="async" alt="" src="./media/drafts/isometric.jpg" style="--x:91cqw;--y:82cqh;--turn:-14deg;--scale:0.49;--col:2">
+              <img loading="lazy" decoding="async" alt="" src="./media/drafts/ribbon.jpg" style="--x:67cqw;--y:38cqh;--turn:12deg;--scale:0.47;--col:2">
+              <img loading="lazy" decoding="async" alt="" src="./media/drafts/imprint.jpg" style="--x:41cqw;--y:61cqh;--turn:-14deg;--scale:0.47;--col:1">
+              <img loading="lazy" decoding="async" alt="" src="./media/drafts/balloon.jpg" style="--x:20cqw;--y:84cqh;--turn:-9deg;--scale:0.47;--col:0">
+              <img loading="lazy" decoding="async" alt="" src="./media/drafts/sunrise.jpg" style="--x:80cqw;--y:85cqh;--turn:-9deg;--scale:0.45;--col:2">
+              <img loading="lazy" decoding="async" alt="" src="./media/drafts/mail.jpg" style="--x:36cqw;--y:35cqh;--turn:7deg;--scale:0.48;--col:1">
+              <img loading="lazy" decoding="async" alt="" src="./media/drafts/mint.jpg" style="--x:78cqw;--y:39cqh;--turn:-13deg;--scale:0.46;--col:2">
+              <img loading="lazy" decoding="async" alt="" src="./media/drafts/coral.jpg" style="--x:15cqw;--y:64cqh;--turn:13deg;--scale:0.44;--col:0">
+              <img loading="lazy" decoding="async" alt="" src="./media/drafts/stripe.jpg" style="--x:94cqw;--y:63cqh;--turn:13deg;--scale:0.42;--col:2">
+              <img loading="lazy" decoding="async" alt="" src="./media/drafts/kite.jpg" style="--x:18cqw;--y:37cqh;--turn:-11deg;--scale:0.51;--col:0">
+              <img loading="lazy" decoding="async" alt="" src="./media/drafts/icing.jpg" style="--x:61cqw;--y:59cqh;--turn:15deg;--scale:0.43;--col:1">
+              <img loading="lazy" decoding="async" alt="" src="./media/drafts/reel.jpg" style="--x:48cqw;--y:81cqh;--turn:-4deg;--scale:0.52;--col:1">
+              <img class="story-print" loading="lazy" decoding="async" src="./media/drafts/story-2.jpg" width="900" height="1350" alt="环绕蛋糕的胶片上，记录着同事们共同的回忆。" style="--x:55cqw;--y:34cqh;--turn:-8deg;--scale:0.54;--col:1">
+              <img class="story-print" loading="lazy" decoding="async" src="./media/drafts/story-1.jpg" width="904" height="1356" alt="原子鹅带着信件，沿蛋糕塔盘旋向上。" style="--x:28cqw;--y:59cqh;--turn:-7deg;--scale:0.55;--col:0">
+              <img class="story-print" loading="lazy" decoding="async" src="./media/drafts/story-3.jpg" width="904" height="1356" alt="几架飞机绕着蛋糕塔一起向上飞行。" style="--x:74cqw;--y:61cqh;--turn:-8deg;--scale:0.55;--col:2">
+            </button>
+            <div class="options" id="proposal-stories">
+              <p><strong data-copy>祝福投递</strong><span data-copy>把同事的祝福一封封送到塔顶，让每份心意都被郑重对待。</span></p>
+              <p><strong data-copy>记忆同行</strong><span data-copy>用胶片串起八年间共同的记忆，重温并肩攻克难关的自豪感。</span></p>
+              <p><strong data-copy>一起向上</strong><span data-copy>让不同岗位的同事在空中相遇，感受并肩向上、彼此支持的力量。</span></p>
+            </div>
+            <figcaption data-copy>从 AI 草图到三种参与庆典的方式</figcaption>
+          </figure>
+        </div>
+        <div id="shot-7">
+          <p data-copy>我最初推荐「祝福投递」，拆开一封信时的仪式感很打动我。秘书侧认可三个故事，最终选了「一起向上」。几架飞机并肩飞向塔顶，向上与协作一目了然。相比另外两个方向，这一版也无需额外征集信件或筛选历年照片。</p>
+          <p data-copy>再看原来的四格漫画，同伴在第三格就赶来帮忙了。可直到蜡烛点亮，玩家都还在看别人飞。</p>
+        </div>
+
+        <div id="shot-8" data-nav="技术探索与运镜">
+          <figure class="comic">
+            <ol class="guide-frames">
+              <li>
+                <img loading="lazy" decoding="async" src="./media/guide/1.jpg" width="680" height="680" alt="原子鹅准备飞上八层蛋糕塔，点亮生日蜡烛。">
+                <span data-copy>今天是 AMS 8 岁生日！</span>
+              </li>
+              <li>
+                <img loading="lazy" decoding="async" src="./media/guide/2.jpg" width="680" height="680" alt="原子鹅独自飞行，被乌云挡住了去路。">
+                <span data-copy>糟糕，乌云挡路了……</span>
+              </li>
+              <li>
+                <img loading="lazy" decoding="async" src="./media/guide/3.jpg" width="680" height="680" alt="同伴们带着道具赶来支援。">
+                <span data-copy>别怕，我们来帮你！</span>
+              </li>
+              <li>
+                <img loading="lazy" decoding="async" src="./media/guide/4.jpg" width="680" height="680" alt="大家一起飞到塔顶，点亮蜡烛。">
+                <span data-copy>一起向上 8，点亮蜡烛！</span>
+              </li>
+            </ol>
+            <figcaption data-copy>秘书侧提供的原始引导 · 四格漫画</figcaption>
+          </figure>
+          <h3 data-copy>起飞前，先加入机队</h3>
+          <p data-copy>「一起向上」原本就写在游戏结束时的庆生海报上。我想把「一起」往前放。能不能让玩家一开始就在机队里？</p>
+          <p data-copy>转机来自一次构图调试。项目之初，我出于好奇用 Three.js 搭了驾驶舱和八层蛋糕，想看看自己能把场景做得多精细。镜头拉远，能看全蛋糕，飞机却太小。推近到驾驶舱，塔顶又落在画面之外。来回试了几次，我发现，从塔顶的蜡烛一路移到驾驶舱，镜头恰好把目的地和出发点连了起来。</p>
+          <figure class="loop flight" id="flight-guide">
+            <div class="guide-frames">
+              <picture>
+                <source media="(prefers-reduced-motion: reduce)" srcset="./media/loops/flight-still.webp">
+                <img loading="lazy" decoding="async" src="./media/loops/flight-start.webp" width="390" height="844" alt="镜头在蛋糕全景和飞机近景之间推拉，随后靠近塔顶的蜡烛，沿蛋糕下移找到原子鹅，再拉开视野，看见同行的飞机。">
+              </picture>
+              <img loading="lazy" decoding="async" src="./media/flight0.jpeg" width="390" height="844" alt="拉远俯瞰八层蛋糕，飞机在画面中只占很小一块。">
+              <img loading="lazy" decoding="async" src="./media/flight1.jpeg" width="390" height="844" alt="推近塔顶，画面聚焦在蜡烛和八周年标识上。">
+              <img loading="lazy" decoding="async" src="./media/flight2.jpeg" width="390" height="844" alt="镜头移到起点，能看清驾驶舱里的原子鹅，塔顶已在画面之外。">
+            </div>
+            <figcaption data-copy>Three.js 原型 · 从构图调试到连续运镜</figcaption>
+          </figure>
+          <p data-copy>我把这段运镜做成可交互的原型，带到会上演示。镜头回到玩家的飞机后，再拉开一点，两位同伴就出现在身边。秘书侧采纳了这版引导。上线后，玩家还没点「立即出发」，就已经身在机队里了。</p>
+          <figure class="loop launch" id="launch-guide">
+            <div class="guide-frames">
+              <picture>
+                <source media="(prefers-reduced-motion: reduce)" srcset="./media/loops/launch-start.webp">
+                <img loading="lazy" decoding="async" src="./media/loops/launch-start.webp" width="390" height="844" alt="镜头从塔顶的蜡烛移到原子鹅。它独自试飞又落回原处，镜头拉远，两位同伴带着星星、加速器和护盾飞来，三架飞机同框，出现「立即出发」按钮。">
+              </picture>
+              <img loading="lazy" decoding="async" src="./media/loops/launch-candle.jpg" width="585" height="1266" alt="塔顶的蜡烛等着玩家来点亮。">
+              <img loading="lazy" decoding="async" src="./media/loops/launch-solo.jpg" width="585" height="1266" alt="原子鹅独自试飞后感叹「哇～ 蛋糕这么高！」">
+              <img loading="lazy" decoding="async" src="./media/loops/launch-still.webp" width="390" height="844" alt="两位同伴带齐道具，和原子鹅一起准备出发。">
+            </div>
+            <figcaption data-copy>上线版引导 · 起飞前，先加入机队</figcaption>
+          </figure>
+        </div>
+
+        <div id="shot-9" data-nav="首页与海报">
+          <h3 data-copy>登机牌是邀请，舷窗是纪念</h3>
+          <p data-copy>秘书侧在试玩原型的基础上做了一轮 UI 升级，首页把「起飞」放在了最醒目的位置。我还想留住「祝福投递」里拆开信时的那份专属感。怎样让每位同事打开首页时，觉得这份邀请是特意发给自己的？</p>
+          <figure class="home-evolution">
+            <ol class="guide-frames">
+              <li class="business-draft">
+                <img loading="lazy" src="./media/home-ui-return.png" width="780" height="1688" alt="秘书侧的活动首页，蛋糕塔下方是起飞按钮和回看故事、玩法说明、奖品清单、排行榜入口。">
+                <span data-copy>秘书侧 UI 稿</span>
+              </li>
+              <li>
+                <img loading="lazy" src="./media/home-v1.png" width="780" height="1688" alt="白色线框勾勒登机牌，标题嵌在上沿，底部集中放置个人成绩与起飞按钮。">
+                <span data-copy>V1</span>
+              </li>
+              <li>
+                <img loading="lazy" src="./media/home-v2.png" width="780" height="1688" alt="飞机跃出票面，标题放在飞机下方，操作按钮移到登机牌外。">
+                <span data-copy>V2</span>
+              </li>
+              <li>
+                <img class="return-pass" loading="lazy" src="./media/home-v3.png" width="780" height="1688" alt="云朵标题移至票面上方，登机牌下半部分展示头像、姓名、成绩和排名。">
+                <span data-copy>V3</span>
+              </li>
+            </ol>
+            <figcaption data-copy>再次进入首页 · 从秘书侧的 UI 稿到登机牌</figcaption>
+          </figure>
+          <p data-copy>我试过把姓名和成绩放在主图下方，单独做成一张信息卡。把名字和飞行放在一起，我想到了登机牌。于是我把主图和个人信息合在一张票上，用两侧的缺口和一排打孔线分隔。第一次打开首页，票上只有头像和一句问候。等飞完一程再回来，这里才会写上自己的成绩和排名。</p>
+          <figure class="loop journey">
+            <button class="journey-stage" type="button" aria-label="从登机牌查看票根">
+              <span class="journey-art" aria-hidden="true">
+                <span class="journey-poster">
+                  <span class="poster-card">
+                    <img loading="lazy" src="./media/cabin-card@3x.png" width="882" height="1566" alt="">
+                    <span class="poster-person">lucasqrwang</span>
+                  </span>
+                </span>
+                <span class="journey-pass"></span>
+                <span class="journey-stub"></span>
+                <span class="journey-question">留下一张票根？</span>
+              </span>
+            </button>
+            <figcaption data-copy>从登机牌到舷窗庆生海报</figcaption>
+          </figure>
+          <p data-copy>到了庆生海报，我最先想到的是留一张票根。可回想一次飞行，我记得最清楚的，往往是从舷窗望出去的那一眼。于是，我把大家一起点亮的烛光留在了窗外。</p>
+        </div>
+        <div id="shot-10" data-nav="视觉交付">
+          <h3 data-copy>从原型到交付</h3>
+          <p data-copy>我先用 Three.js 搭了八层蛋糕，又试着把 Blender 渲染图放进游戏里。最后，塔身用 SVG 重新绘制，保留了奶油的轮廓和飞行轨迹，简化了材质和光影。</p>
+          <figure class="loop delivery">
+            <ol class="guide-frames">
+              <li>
+                <div class="cake-cycle" aria-hidden="true">
+                  <img loading="lazy" src="./media/delivery/three.png" width="780" height="1688" alt="">
+                  <img loading="lazy" src="./media/delivery/blender.png" width="780" height="1688" alt="">
+                  <img loading="lazy" src="./media/delivery/svg.png" width="780" height="1688" alt="">
+                </div>
+                <span data-copy>循环对比</span>
+              </li>
+              <li>
+                <img loading="lazy" src="./media/delivery/three.png" width="780" height="1688" alt="Three.js 模型，原子鹅飞过蓝白相间的蛋糕塔，塔顶是条纹蜡烛和金色蝴蝶结。">
+                <span data-copy>Three.js 模型</span>
+              </li>
+              <li>
+                <img loading="lazy" src="./media/delivery/blender.png" width="780" height="1688" alt="Blender 渲染图，塔身有立体的蓝白丝带、奶油和三角彩旗。">
+                <span data-copy>Blender 渲染图</span>
+              </li>
+              <li>
+                <img loading="lazy" src="./media/delivery/svg.png" width="780" height="1688" alt="SVG 版塔身以蓝色色块和虚线航迹为背景，前景是原子鹅、星星、乌云、福袋和火箭。">
+                <span data-copy>SVG 矢量图</span>
+              </li>
+            </ol>
+            <figcaption data-copy>把三版蛋糕放回同一帧游戏画面</figcaption>
+          </figure>
+          <p data-copy>交付时，我逐屏检查了不同尺寸下的布局。比如屏幕高度从 844 缩到 738，登机牌仍然居中，起飞按钮随底边上移，始终完整可见。</p>
+        </div>
+        <div id="summit" data-nav="动态对齐">
+          <h3 data-copy>让 UI 在动态中对齐</h3>
+          <p data-copy>一段转场看起来丝滑，往往是因为视线有地方落。飞到塔顶时，游戏里的 SVG 蛋糕要换成许愿页的渲染图。我把两张图的烛芯对齐，再让镜头拉远。这样，即使蛋糕的大小和材质都变了，眼睛也能一直跟着那束火光。</p>
+          <figure class="loop delivery summit">
+            <ol class="guide-frames">
+              <li>
+                <button type="button" class="summit-replay" aria-label="播放从抵达塔顶到查看排名的完整过程">
+                  <video muted playsinline loop preload="none" poster="./media/summit/arrival.webp" width="390" height="844" aria-hidden="true">
+                    <source src="./media/summit/flow.mp4" type="video/mp4">
+                    <source src="./media/summit/flow.webm" type="video/webm">
+                  </video>
+                </button>
+                <span data-copy>完整过程</span>
+              </li>
+              <li>
+                <img loading="lazy" src="./media/summit/approach.png" width="780" height="1688" alt="原子鹅飞近蛋糕塔顶，蜡烛就在前方，右侧的飞行进度条接近满格。">
+                <span data-copy>即将抵达终点</span>
+              </li>
+              <li>
+                <img loading="lazy" src="./media/summit/out.webp" width="780" height="1688" alt="长按一秒吹灭蜡烛，彩纸落下，许愿面板仍停在原处。">
+                <span data-copy>吹灭蜡烛</span>
+              </li>
+              <li>
+                <img loading="lazy" src="./media/summit/rank.webp" width="780" height="1688" alt="同一块面板展示飞行用时和排名，底部留出操作按钮的位置。">
+                <span data-copy>查看排名</span>
+              </li>
+            </ol>
+            <figcaption data-copy>从飞抵塔顶到查看排名</figcaption>
+          </figure>
+          <p data-copy>从许愿到查看排名，我让两个界面共用一块白色面板。吹灭蜡烛后，面板上沿保持不动，底边向上收，给操作按钮留出位置。愿望淡出，成绩和排名在原处浮现，连原子鹅的旋翼也接着上一帧继续转。</p>
+        </div>
+      </section>
+
+      <section aria-labelledby="insight">
+        <div id="shot-11" data-nav="复盘任务">
+          <h2 id="insight" class="kicker" data-copy>妙思投放洞察</h2>
+          <h3 class="lead" data-copy>一套卡片，能讲清两种洞察吗？</h3>
+          <p data-copy>接到投放洞察的需求时，我刚在视频号洞察分析里打磨好一套案例卡片。想知道什么样的开头能留住人，广告主可以把两条视频放在一起看，对照它们怎么开场、为什么这样做，以及各自的 3 秒完播率。</p>
+          <figure class="channel-insight">
+            <img loading="lazy" src="./media/video-channel-insight.png" width="1440" height="810" alt="妙思视频号洞察分析，左侧导航已收起。数据总览下方，两张案例卡片并排拆解不同的开场方式。">
+            <figcaption data-copy>视频号洞察分析 · 并排比较同一类案例</figcaption>
+          </figure>
+          <p data-copy>投放洞察也要拆解优秀素材。沿用这套卡片，微调几个字段，是我们最熟悉的做法。有了设计规范，保持一致已经不难。这次我想再往前走一步。妙思把两种洞察分在两个入口，它们各自能帮广告主做什么判断？这个差别，能从设计里看出来吗？</p>
+          <p data-copy>在投放洞察的产品原型里，192 条在投视频按行业汇总成两行数据，下方是 4 条入选素材的详细拆解。产品团队已经定好了筛选规则，我负责设计这批素材的浏览和比较方式。</p>
+          <figure class="insight-compare">
+            <div class="compare-labels">
+              <strong><span>Before</span>产品 Demo</strong>
+              <small>两版使用不同的示例数据</small>
+              <strong><span>After</span>最终方案</strong>
+            </div>
+            <div class="compare-stage">
+              <img class="compare-after" src="./media/loops/insight-kit.jpg" width="1440" height="810" loading="lazy" alt="最终方案按家居清洁、视频内容推广、厨卫用品三个行业汇总 281 条示例素材，下方展示素材分布和清洁套装的拆解。">
+              <div class="compare-before">
+                <img src="./media/insight-before.jpg" width="1440" height="810" loading="lazy" alt="产品 Demo 先按行业汇总 192 条在投视频，再列出 4 条优秀素材的解析。">
+              </div>
+              <input type="range" min="0" max="100" step="any" value="50" aria-label="左右拖动对比产品 Demo 和最终方案">
+              <span class="compare-divider" aria-hidden="true">
+                <svg viewBox="0 0 32 32"><path d="m12 12-4 4 4 4m8-8 4 4-4 4"/></svg>
+              </span>
+            </div>
+            <figcaption data-copy>投放洞察 · 产品原型与最终方案</figcaption>
+          </figure>
+        </div>
+        <div id="distribution" data-nav="三种浏览方式">
+          <h3 data-copy>为什么是这几条？</h3>
+          <p data-copy>我请 AI 帮我把两个页面的使用流程放在一起对照。看起来都在读案例，广告主带进来的问题却不一样。</p>
+          <div class="comparison">
+            <p><strong data-copy>视频号洞察分析</strong><span data-copy>这些表现好的视频，有哪些做法值得我借鉴？</span></p>
+            <p><strong data-copy>投放洞察</strong><span data-copy>我投了这么多条，为什么偏偏选中了这几条？</span></p>
+          </div>
+          <p data-copy>我最初试了两版。卡片平铺，方便并排比较。缩略图放在顶部，点开后可以专心读一条解析。可无论怎么排，广告主看到的都只有入选的 4 条。</p>
+          <p data-copy>按这次的规则，点击率和点击转化率都高于行业均值的素材才会入选。拿两条清洁用品广告来说，喷瓶和套装的点击率都不错，为什么只有套装入选？在前两版里，广告主连喷瓶都看不到。</p>
+          <p data-copy>我想起如翼甘特图里的任务卡片。只看位置，就能读出时间。那素材卡片的位置能不能也用来表达数据？我用横轴表示点击率，纵轴表示点击转化率，把整批素材放进同一张象限图。评审前，我借助 AI 把三种方案都做成了可交互的原型。</p>
+          <figure class="loop review">
+            <div class="review-browser">
+              <button class="review-stage" data-view="cards" type="button" aria-label="卡片平铺，点击切换到顶部 Tab">
+                <img class="current" loading="lazy" src="./media/loops/insight-cards.jpg" alt="">
+                <img class="tab-backdrop" loading="lazy" src="./media/loops/insight-tabs.jpg" alt="">
+                <img loading="lazy" src="./media/loops/insight-kit.jpg" alt="">
+              </button>
+              <div class="review-tabs">
+                <div class="creative-strip" role="group" aria-label="选择示例素材"></div>
+                <div class="creative-detail" aria-live="polite" aria-atomic="true">
+                  <div class="creative-preview"><img alt=""></div>
+                  <div class="creative-analysis">
+                    <b></b>
+                    <div class="creative-stats"></div>
+                    <div class="creative-hook"></div>
+                    <div class="creative-reason"></div>
+                    <div class="creative-keep"></div>
+                    <div class="creative-next"></div>
+                    <span>爆款裂变</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <figcaption data-copy>三种浏览方式 · 卡片平铺、顶部 Tab 与双指标象限图</figcaption>
+          </figure>
+          <p data-copy>以行业均值为分界，套装在右上，喷瓶在右下。喷瓶的点击率高于行业均值，点击转化率却低了 35&#37;。复盘到这里，我更想知道，用户点进来以后，在哪一步流失了？</p>
+          <table class="metrics" aria-label="两条清洁用品广告相对行业均值的差异，演示数据">
+            <thead><tr><th scope="col" data-copy>与行业均值相比</th><th scope="col" data-copy>点击率</th><th scope="col" data-copy>点击转化率</th></tr></thead>
+            <tbody>
+              <tr>
+                <th scope="row"><img src="./media/promo.jpg" alt="" loading="lazy"><span data-copy>清洁喷瓶</span></th>
+                <td>+6.67%</td><td>−35%</td>
+              </tr>
+              <tr>
+                <th scope="row"><img src="./media/clean-convert.jpg" alt="" loading="lazy"><span data-copy>清洁套装</span></th>
+                <td>+28%</td><td>+58.75%</td>
+              </tr>
+            </tbody>
+          </table>
+          <p data-copy>只看入选结果，卡片更直接。象限图需要先读懂两条轴，却能让广告主把入选和未入选的素材放在一起比较。对一次复盘来说，我更看重这层对照。团队采纳了第三版，线上可以看到整批素材的分布，只有入选素材提供详细拆解。</p>
+        </div>
+        <div id="shot-12" data-nav="缩放与避让">
+          <h3 data-copy>当素材挤在一起</h3>
+          <p data-copy>整批素材放进图里，分布很不均匀。靠近行业均值的两条素材，封面几乎叠在一起。把它们往两边挪一点就能看清，可位置本身代表数值，挪开也就夸大了差距。</p>
+          <p data-copy>过去做数据平台，我常用滑块分别调整两条坐标轴的范围。可广告主已经看见了想放大的那一小块，为什么还要去调两条轴？我借用了无限画布的交互，让画布根据素材分布自动取景。放不下的封面先收成圆点，直接在局部放大，间距足够时，封面就在原位展开。</p>
+          <figure class="loop avoidance">
+            <button class="review-stage zoom-stage" type="button" data-view="overview" aria-label="象限图全局，点击放大行业均值附近的两个圆点">
+              <img class="current" loading="lazy" src="./media/loops/insight-overview.jpg" alt="">
+              <img loading="lazy" src="./media/loops/insight-detail.jpg" alt="">
+              <video muted playsinline preload="none" aria-hidden="true" hidden>
+                <source src="./media/loops/insight-in.mp4" type="video/mp4">
+                <source src="./media/loops/insight-in.webm" type="video/webm">
+              </video>
+              <video muted playsinline preload="none" aria-hidden="true" hidden>
+                <source src="./media/loops/insight-out.mp4" type="video/mp4">
+                <source src="./media/loops/insight-out.webm" type="video/webm">
+              </video>
+            </button>
+            <figcaption data-copy>缩放与避让 · 同一组数据在不同缩放比例下的呈现</figcaption>
+          </figure>
+        </div>
+        <div id="tracking" data-nav="素材切换">
+          <h3 data-copy>让视线跟上素材的切换</h3>
+          <p data-copy>从喷瓶切到套装时，视线还停在左侧的缩略图上，很容易错过右侧详情的变化。象限图里的每个圆点都代表一条素材，我便让它从选中的缩略图出发，沿抛物线飞向右侧封面。圆点落下，新的拆解随之出现。</p>
+          <figure class="loop tracking">
+            <button class="review-stage tracking-stage" type="button" data-view="spray" aria-label="已选中清洁喷瓶，点击查看清洁套装的详细拆解">
+              <img class="current" loading="lazy" src="./media/loops/insight-spray.jpg" alt="">
+              <img class="kit-chart" loading="lazy" src="./media/loops/insight-kit.jpg" alt="">
+              <img class="kit-detail" loading="lazy" src="./media/loops/insight-kit.jpg" alt="">
+              <span class="tracking-dot" aria-hidden="true"></span>
+            </button>
+            <figcaption data-copy>素材切换 · 从喷瓶的投放指标到套装的详细拆解</figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <section aria-labelledby="reflection">
+        <div id="shot-13" data-nav="设计判断">
+          <div class="kicker" data-copy>回顾</div>
+          <p data-copy>过去，我习惯从一个页面开始思考。现在拿到需求，我会先想清楚自己希望带来的变化，再回过头来看，哪里值得我多做一点。</p>
+          <figure class="closing">
+            <button class="closing-stage" type="button" aria-label="点击象限图，让圆点变成八周年的烛光">
+              <img class="last-selection" src="./media/loops/insight-kit.jpg" width="1440" height="810" alt="" loading="lazy">
+              <span class="birthday" aria-hidden="true">
+                <img src="./media/window.webp" width="642" height="912" alt="" loading="lazy">
+              </span>
+              <span class="spark" aria-hidden="true"></span>
+            </button>
+            <h2 id="reflection"><span class="question">有我参与，结果会有什么不同？</span></h2>
+          </figure>
+        </div>
+        <footer><a href="#reel">回到开头 ↑</a></footer>
+      </section>
+    </article>
+  </main>
+  <dialog aria-labelledby="toc-title">
+    <div class="heading"><h2 id="toc-title">目录</h2><button id="dismiss" aria-label="关闭目录"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M5 19 19 5"/></svg></button></div>
+    <nav id="list"></nav>
+    <a class="note" href="../../../#park">返回 Lucas’ World ↗</a>
+  </dialog>
+  <script type="module" src="./film.js"></script>
+</body>
+</html>

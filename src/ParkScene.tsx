@@ -10,6 +10,7 @@ import {MeshoptDecoder} from 'three/examples/jsm/libs/meshopt_decoder.module.js'
 import {RoomEnvironment} from 'three/examples/jsm/environments/RoomEnvironment.js';
 import {downloadParkModel,firstModels,parkAssets} from './parkDownloads';
 import {loadAssetMotion,type AssetMotion} from './assetMotion';
+import {createParkFlight} from './parkFlight';
 import {PARK_LAYOUT,DECK_Y,DOG_SCALE,DOG_STOPS,findPath,walkable,distance,type Point} from './parkNavigation';
 import {OBJECTIVES,readOkrRoute,navigateOkr,type ObjectiveId} from './okrContent';
 import OkrDetails from './OkrDetails';
@@ -30,6 +31,7 @@ function release(root:THREE.Object3D){
   geometries.forEach(g=>g.dispose());textures.forEach(t=>t.dispose());materials.forEach(m=>m.dispose());
 }
 export default function ParkScene(){
+  const flightLink=useRef<HTMLAnchorElement>(null);
   const host=useRef<HTMLDivElement>(null),reset=useRef(()=>{});
   const focusModel=useRef<(id:string|null)=>void>(()=>{});
   const [route,setRoute]=useState(readOkrRoute);
@@ -124,8 +126,11 @@ export default function ParkScene(){
       canvas.dataset.transitioning='true';
     }
     const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2();
+    const link=flightLink.current!;
+    let flight:ReturnType<typeof createParkFlight>|undefined;
     const pickBounds=new THREE.Box3();
-    function pick(event:PointerEvent):ObjectiveId|'dog'|null{
+    type PickTarget=ObjectiveId|'dog'|'flight';
+    function pick(event:PointerEvent):PickTarget|null{
       if(!ready||focused||needsFit)return null;
       const rect=canvas.getBoundingClientRect();pointer.set((event.clientX-rect.left)/rect.width*2-1,-(event.clientY-rect.top)/rect.height*2+1);
       raycaster.setFromCamera(pointer,camera);
@@ -137,17 +142,20 @@ export default function ParkScene(){
         if(object?.visible&&raycaster.ray.intersectsBox(pickBounds.copy(bounds.get(model)!).expandByScalar(.4)))candidates.push(object);
       }
       if(dog?.visible)candidates.push(dog);
+      if(flight?.root.visible)candidates.push(flight.root);
       const hit=raycaster.intersectObjects(candidates,true)[0];if(!hit)return null;
       let object:THREE.Object3D|null=hit.object;
       while(object&&!object.name.startsWith('park-'))object=object.parent;
       if(object?.name==='park-dog')return 'dog';
+      if(object?.name==='park-flight')return 'flight';
       return OBJECTIVES.find(o=>`park-${o.model}`===object?.name)?.id??null;
     }
     const tapRadius=6;
-    let pressed:{pointerId:number;x:number;y:number;id:ObjectiveId|'dog'}|null=null;
+    let pressed:{pointerId:number;x:number;y:number;id:PickTarget}|null=null;
     let hover:PointerEvent|null=null;
     const pointerDown=(event:PointerEvent)=>{
       hover=null;
+      link.classList.remove('is-hovered');
       const id=event.isPrimary&&event.button===0?pick(event):null;
       pressed=id?{pointerId:event.pointerId,x:event.clientX,y:event.clientY,id}:null;
     };
@@ -162,8 +170,9 @@ export default function ParkScene(){
       const id=pressed.id,dragged=movedBeyondTap(event);
       pressed=null;
       if(dragged||pick(event)!==id)return;
-      if(id==='dog')setDogPhoto(0);else navigateOkr(id);
+      if(id==='flight')link.click();else if(id==='dog')setDogPhoto(0);else navigateOkr(id);
     };
+    canvas.addEventListener('pointerleave',()=>{hover=null;link.classList.remove('is-hovered');});
     const pointerCancel=()=>{pressed=null;hover=null;};
     canvas.addEventListener('pointerdown',pointerDown);canvas.addEventListener('pointermove',pointerMove);canvas.addEventListener('pointerup',pointerUp);canvas.addEventListener('pointercancel',pointerCancel);canvas.addEventListener('lostpointercapture',pointerCancel);
     const pmrem=new THREE.PMREMGenerator(renderer),room=new RoomEnvironment(),env=pmrem.fromScene(room,.04);scene.environment=env.texture;scene.environmentIntensity=.4;room.dispose();pmrem.dispose();
@@ -188,7 +197,12 @@ export default function ParkScene(){
       if(disposed||!ready||document.hidden)return;
       if(!clock.running)clock.start();
       const dt=Math.min(clock.getDelta(),.05);
-      if(hover&&!needsFit){canvas.style.cursor=pick(hover)?'pointer':'grab';hover=null;}
+      if(hover&&!needsFit){
+        const target=pick(hover);
+        canvas.style.cursor=target?'pointer':'grab';
+        link.classList.toggle('is-hovered',target==='flight');
+        hover=null;
+      }
       const running=!pausedRef.current&&!previewOpen;
       if(needsFit){
         transition=Math.min(1,transition+(reduceMotion.matches?1:dt/1.05));
@@ -236,7 +250,15 @@ export default function ParkScene(){
         if(dog){canvas.dataset.dogPosition=JSON.stringify([dog.position.x,dog.position.y,dog.position.z]);canvas.dataset.dogTime=walkTime.toFixed(3);}
         canvas.dataset.paused=String(!running);canvas.dataset.motionTimes=JSON.stringify(Object.fromEntries([...motions].map(([id,motion])=>[id,Number(motion.time.toFixed(3))])));uiTimer=0;}
       controls.update();if(needsRender||running){
+        if(flight){
+          flight.root.visible=!focused&&!needsFit;
+          if(flight.root.visible){
+            const held=pressed?.id==='flight'||link.matches(':hover, :focus-visible, .is-hovered');
+            flight.update(running?dt:0,held);
+          }
+        }
         renderer.render(scene,camera);
+        flight?.positionLink(camera,width,height);
         needsRender=false;
       }
       if(running||needsFit||hover)schedule();
@@ -246,6 +268,19 @@ export default function ParkScene(){
     const {signal}=controller;
     const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
     const modelLoads=new Map<string,Promise<void>>();
+    let flightLoad:Promise<void>|undefined;
+    async function loadFlight(){
+      const response=await fetch(new URL('./assets/flight/ams8-hero.glb',import.meta.url),{signal});
+      if(!response.ok)throw new Error('原子鹅模型加载失败');
+      const gltf=await loader.parseAsync(await response.arrayBuffer(),'');
+      if(disposed){release(gltf.scene);return;}
+      const hero=createParkFlight(gltf.scene,link);
+      hero.root.visible=false;
+      scene.add(hero.root);
+      await renderer.compileAsync(hero.root,camera,scene);
+      if(disposed)return;
+      flight=hero;needsRender=true;schedule();
+    }
     async function loadModel(id:string){
       const asset=parkAssets[id];
       const [makeMotion,bytes]=await Promise.all([
@@ -313,6 +348,12 @@ export default function ParkScene(){
       function present(){
         if(disposed||token!==request)return;
         const complete=required.every(name=>objects.has(name));
+        if(!id&&objects.has('craft')&&objects.has('link')){
+          flightLoad??=loadFlight().catch(error=>{
+            if(!disposed)console.warn(error);
+            flightLoad=undefined;
+          });
+        }
         setLoading(!complete);
         canvas.dataset.loaded=String(complete);
         const canExplore=objects.has('island')&&OBJECTIVES.some(o=>objects.has(o.model));
@@ -358,7 +399,8 @@ export default function ParkScene(){
     focusModel.current(selectedRef.current);
     return()=>{disposed=true;wake.current=()=>{};previews.disconnect();document.removeEventListener('visibilitychange',schedule);controller.abort();cancelAnimationFrame(frame);observer.disconnect();canvas.removeEventListener('keydown',onKey);canvas.removeEventListener('pointerdown',pointerDown);canvas.removeEventListener('pointermove',pointerMove);canvas.removeEventListener('pointerup',pointerUp);canvas.removeEventListener('pointercancel',pointerCancel);canvas.removeEventListener('lostpointercapture',pointerCancel);focusModel.current=()=>{};controls.dispose();mixer?.stopAllAction();canvas.remove();reset.current=()=>{};
       // Three polls the material programs until compileAsync resolves.
-      void Promise.allSettled(modelLoads.values()).then(()=>{
+      link.hidden=true;
+      void Promise.allSettled([...modelLoads.values(),flightLoad]).then(()=>{
         motions.forEach(motion=>motion.dispose());release(scene);env.dispose();key.shadow.dispose();renderer.dispose();
       });
     };
@@ -368,6 +410,9 @@ export default function ParkScene(){
       {objective ? <button className="park-model-back" onClick={()=>navigateOkr(null)}>Back</button> : <div className="park-identity"><a href="#park" className="park-brand" aria-label="Lucas‘ World，回到参考视角" onClick={()=>{if(!objective)reset.current();}}><img src={publicUrl("/branding/lucas-world-v004.svg")} width="956" height="245" alt="Lucas‘ World" draggable={false}/></a><p className="park-motto">½ Fun + ½ Math</p></div>}
     </header>
     <section className="park-stage" aria-label={objective?`${objective.title} 独立模型`:'完整乐园'}><div className="park-canvas" ref={host}/>
+      <a ref={flightLink} hidden className="park-flight" href={publicUrl('/stories/one-step/film/')} aria-label="飞 8！原子鹅 · 2026 代表作">
+        <span>2026 代表作</span>
+      </a>
       {loading&&!error&&<div className={`park-loading${interactive?' is-progressive':''}`} role="status"><span/>正在加载{!objective&&` · ${loaded}/${PARK_MODELS.length}`}</div>}
       {error&&<div className={`park-loading${interactive?' is-progressive':''}`} role="alert"><p>{error}</p><button onClick={()=>loaded?focusModel.current(selectedRef.current):setRetry(n=>n+1)}>重新加载</button></div>}
     </section>
