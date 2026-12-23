@@ -23,7 +23,19 @@
     <meta name="description" content="Lucas‘ World · ½ Fun + ½ Math · 2026 H2 · 主观能动，夯实体验。" />
     <title>Lucas‘ World</title>
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%23e8ecff'/%3E%3Cpath d='M32 48S12 35 12 23a11 11 0 0 1 20-6 11 11 0 0 1 20 6c0 12-20 25-20 25' fill='%23a9b8ec'/%3E%3C/svg%3E" />
-  </head>
+    <script id="park-tongji">
+    // Called by the park only after checking the visitor's privacy settings.
+    function loadParkTongji() {
+      var hm = document.createElement("script");
+      hm.async = true;
+      hm.referrerPolicy = "origin";
+      hm.src = "https://hm.baidu.com/hm.js?a08bbd9f0a7f0664fe53c555a5326d10";
+      var s = document.getElementsByTagName("script")[0];
+      s.parentNode.insertBefore(hm, s);
+      return hm;
+    }
+  </script>
+</head>
   <body>
     <script>
       if (location.hash === '#wechat_redirect') history.replaceState(history.state, '', location.pathname + location.search);
@@ -35,7 +47,7 @@
         document.body.appendChild(report);
       }
     </script>
-    <script async src="%BASE_URL%visit-v3.js?v=4"></script>
+    <script async src="%BASE_URL%visit-v3.js?v=5"></script>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

@@ -4,30 +4,33 @@ import { readFileSync } from 'node:fs'
 import { runInNewContext } from 'node:vm'
 
 const source = readFileSync(new URL('../public/visit-v3.js',import.meta.url),'utf8')
-const keyPattern = /const baiduSiteId = '([a-f0-9]{32})'/
-assert.match(source,keyPattern)
-const testKey = source.match(keyPattern)[1]
+const snippet = file => readFileSync(new URL('../'+file,import.meta.url),'utf8').match(/<script id="park-tongji">([\s\S]+?)<\/script>/)[1]
+const head = snippet('index.html')
+assert.equal(head,snippet('stories/one-step/film/index.html'))
+const testKey = head.match(/hm\.js\?([a-f0-9]{32})"/)[1]
 function setup(opts={}) {
-  const src = opts.key == null ? source : source.replace(keyPattern,"const baiduSiteId = '"+opts.key+"'")
+  const src = (opts.noLoader ? '' : head) + '\n;'+source
   const scripts = [], events = {}, visits = []
+  const output = {style:{}}
   const page = {
+    URLSearchParams,performance:{getEntriesByType:()=>[{name:"https://hm.baidu.com/hm.gif?test"}]},clearInterval(){},
     location:{origin:'https://imuxlucas.github.io',pathname:'/world/',hash:'',...opts.url},
     navigator:opts.navigator??{}, localStorage:{getItem:()=>opts.disabled?'1':null},
     document:{
       hidden:false, getElementById:()=>opts.panel, querySelector:()=>null,
-      head:{appendChild:script=>scripts.push(script)},createElement:()=>({}),
+      body:{appendChild(){}},getElementsByTagName:()=>[{parentNode:{insertBefore:script=>scripts.push(script)}}],createElement:tag=>tag==="output"?output:{},
       addEventListener:(key,fn)=>{events[key]=fn},
     },
     crypto:opts.noCrypto?undefined:globalThis.crypto, AbortController,
     fetch:async(url,{body})=>{visits.push(JSON.parse(body));return {status:204}},
-    setInterval:fn=>{events.tick=fn},setTimeout:()=>0,clearTimeout(){},
+    setInterval:(fn,delay)=>{events[delay===500?'probe':'tick']=fn},setTimeout:()=>0,clearTimeout(){},
     addEventListener:(key,fn)=>{events[key]=fn},
     MutationObserver:class{observe(){}}
   }
   page.window = page
   runInNewContext(src,page)
   const pages=()=>Array.from(page._hmt||[],item=>Array.from(item))
-  return {scripts,events,page,visits,pages}
+  return {scripts,events,page,visits,pages,output}
 }
 const {page,scripts,events,visits,pages}=setup()
 assert.equal(scripts[0].src,'https://hm.baidu.com/hm.js?'+testKey)
@@ -54,7 +57,11 @@ for(const options of [{disabled:true},{navigator:{doNotTrack:'1'}},{navigator:{g
   const r=setup(options)
   assert.equal(r.scripts.length+r.visits.length,0)
 }
-for(const options of [{key:''},{url:{pathname:'/world/check/'}},{url:{pathname:'/world/office/'}},{panel:{}},{url:{hash:'#studio'}}])assert.equal(setup(options).scripts.length,0)
+for(const options of [{noLoader:true},{url:{pathname:'/world/check/'}},{url:{pathname:'/world/office/'}},{panel:{}},{url:{hash:'#studio'}}])assert.equal(setup(options).scripts.length,0)
 assert.equal(setup({noCrypto:true}).scripts.length,1)
 assert.deepEqual(setup({url:{pathname:'/world/stories/one-step/film/',hash:'#reel'}}).pages().at(-1),['_trackPageview','/world/stories/one-step/film/'])
+const diagnostic=setup({url:{search:'?check=baidu'}})
+diagnostic.scripts[0].onload()
+diagnostic.events.probe()
+assert.match(diagnostic.output.textContent,/已发出百度统计请求/)
 console.log('Visit checks passed')

@@ -11,12 +11,31 @@
   let disabled = signal
   try { disabled = disabled || localStorage.getItem(preference) === '1' } catch {}
   if (disabled) status(signal ? '浏览器已启用防跟踪信号，本次未发送' : '这个浏览器已停用统计，本次未发送')
-  // Only the public site ID from the Baidu Tongji installation snippet belongs here.
-  const baiduSiteId = 'a08bbd9f0a7f0664fe53c555a5326d10'
+  // The opt-in test URL shows browser delivery only, not server processing.
+  function checkBaidu(script) {
+    if (new URLSearchParams(location.search).get('check') !== 'baidu') return
+    const output = document.createElement('output')
+    output.style.cssText = 'position:fixed;top:12px;left:5%;width:90%;box-sizing:border-box;padding:14px 18px;background:#302d43;color:white;border-radius:14px;z-index:2147483647;font:15px/1.6 system-ui;pointer-events:none'
+    document.body.appendChild(output)
+    output.textContent = '正在加载百度统计…'
+    script.onerror = () => { output.textContent = '百度统计脚本加载失败' }
+    script.onload = () => {
+      output.textContent = '百度脚本已返回，正在检查上报请求…'
+      let attempts = 0
+      const timer = setInterval(() => {
+        const sent = typeof performance.getEntriesByType === 'function' &&
+          performance.getEntriesByType('resource').some(r => /^https:\/\/hm\.baidu\.com\/hm\.gif(?:\?|$)/.test(r.name))
+        if (sent || ++attempts >= 20) {
+          clearInterval(timer)
+          output.textContent = sent ? '已发出百度统计请求，入库以百度报表为准' : '未观察到百度统计请求，请核对后台'
+        }
+      }, 500)
+    }
+  }
   let baiduStarted = false
   let baiduArea = ''
   function reportPage(next) {
-    if (disabled || next === baiduArea || !/^[a-f0-9]{32}$/.test(baiduSiteId)) return
+    if (disabled || next === baiduArea || typeof window.loadParkTongji !== 'function') return
     // Keep the diagnostic and dashboard paths out of the site's analytics.
     if (panel || !/^\/world\/(?:stories\/one-step\/film\/)?(?:index\.html)?$/.test(location.pathname)) return
     baiduArea = next
@@ -27,11 +46,7 @@
       queue.push(['_trackPageview', path])
       if (!baiduStarted) {
         baiduStarted = true
-        const script = document.createElement('script')
-        script.async = true
-        script.referrerPolicy = 'origin'
-        script.src = 'https://hm.baidu.com/hm.js?' + baiduSiteId
-        document.head.appendChild(script)
+        checkBaidu(window.loadParkTongji())
       }
     } catch { /* A blocked analytics script must not interrupt the park. */ }
   }
