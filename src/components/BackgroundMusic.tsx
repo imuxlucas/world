@@ -5,7 +5,7 @@ export default function BackgroundMusic() {
   const audio = useRef<HTMLAudioElement>(null);
   useEffect(() => {
     const player = audio.current!;
-    player.volume = .5;
+    player.volume = .25;
     const start = () => {
       if (player.paused) void player.play().catch(() => {});
     };
