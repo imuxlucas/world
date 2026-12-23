@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs'
 import { runInNewContext } from 'node:vm'
 
 const source = readFileSync(new URL('../public/visit-v3.js',import.meta.url),'utf8')
-const snippet = file => readFileSync(new URL('../'+file,import.meta.url),'utf8').match(/<script id="park-tongji">([\s\S]+?)<\/script>/)[1]
+const snippet = file => readFileSync(new URL('../'+file,import.meta.url),'utf8').match(/<script>\s*(var _hmt[\s\S]+?)<\/script>/)[1].replace(/^ +/gm,'')
 const head = snippet('index.html')
 assert.equal(head,snippet('stories/one-step/film/index.html'))
 const testKey = head.match(/hm\.js\?([a-f0-9]{32})"/)[1]
