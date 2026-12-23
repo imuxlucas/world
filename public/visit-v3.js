@@ -62,45 +62,54 @@
     return Array.from(bytes, (n, i) => ([4, 6, 8, 10].includes(i) ? '-' : '') + ('0' + n.toString(16)).slice(-2)).join('')
   }
 
+  const rpc = 'https://jsawqtnmmsxlnxiopqkf.supabase.co/rest/v1/rpc/park_visit'
+  const apikey = 'sb_publishable_JdFymQnoA7XRHarpOH3Tfg_ZTM4U2bh'
   const endpoint = 'https://lucas-world-events.lucasqrwang.chatgpt.site/visit'
   let id = '', seq = 0, area = '', hidden = false, suspended = false
-  let confirmed = false
+  let receipts = {}
+  function diagnostic(name, value) {
+    if (!panel) return
+    receipts[name] = value
+    status(['Supabase', '原入口'].map(key => key + ' ' + (receipts[key] || '连接中…')).join(' ｜ '))
+  }
   function send(end) {
     const number = ++seq
-    const body = JSON.stringify({ id, seq:number, area, hidden, end })
+    const original = JSON.stringify({ id, seq:number, area, hidden, end })
+    const direct = JSON.stringify({ p_id:id, p_seq:number, p_area:area, p_hidden:hidden, p_end:end })
     const current = id
     const latest = () => id === current && number === seq && !end && !disabled && !suspended
-    function attempt(retry) {
+    function attempt(name,retry) {
       if (retry && !latest()) return
       const controller = window.AbortController ? new AbortController() : null
       const timer = controller && setTimeout(() => controller.abort(), 9000)
       const options = {method:'POST',mode:'cors',credentials:'omit',referrerPolicy:'origin',
-        headers:{'Content-Type':'text/plain;charset=UTF-8'},body}
+        redirect:'error', headers:name==='Supabase' ? {apikey,'Content-Type':'application/json'} : {'Content-Type':'text/plain;charset=UTF-8'},
+        body:name==='Supabase' ? direct : original}
       if (controller) options.signal = controller.signal
       if (end || hidden) options.keepalive = true
       function fail(code) {
         if (!latest()) return
         const again = retry < 2 && (!code || code >= 500)
-        status((code ? '服务返回 ' + code : navigator.onLine === false ? '设备离线' : '未收到回执，可能是网络或跨域限制') +
-          (again ? '，正在重试…' : '。可换网络后刷新对比'))
-        if (again) setTimeout(() => attempt(retry + 1), retry ? 3500 : 1200)
+        diagnostic(name,(code ? 'HTTP ' + code : navigator.onLine === false ? '设备离线' : '未收到回执') +
+          (again ? '，正在重试…' : ''))
+        if (again) setTimeout(() => attempt(name,retry + 1), retry ? 3500 : 1200)
       }
-      fetch(endpoint,options).then(res => {
+      fetch(name==='Supabase' ? rpc : endpoint,options).then(res => {
         clearTimeout(timer)
         if (res.status !== 204) return fail(res.status)
         if (!latest()) return
-        confirmed = true
-        status('已收到写入回执 · ' + new Date().toLocaleTimeString() + ' · HTTP 204')
+        diagnostic(name,'已写入 · HTTP 204')
       }).catch(() => { clearTimeout(timer); fail(0) })
     }
-    if (!confirmed && !end) status('正在连接统计服务…')
-    attempt(0)
+    if (!end && !receipts.Supabase) diagnostic('Supabase','连接中…')
+    attempt('Supabase',0)
+    attempt('原入口',0)
   }
   function leave() {
     if (id) send(true)
     id = ''
     seq = 0
-    confirmed = false
+    receipts = {}
   }
   function update(heartbeat) {
     if (suspended || disabled) return

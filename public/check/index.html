@@ -13,7 +13,7 @@ img{width:146px;display:block} h1{font-size:22px;margin:22px 0 2px}
 p{font-size:14px;color:#6b667f;margin:6px 0 18px}
 dl{margin:8px 0 22px}div{padding:13px 0;border-top:1px solid #eeeef4}
 dt{font-size:14px;color:#6b667f}dd{margin:4px 0 0;overflow-wrap:anywhere;font-weight:550}
-output{color:#6949bb} output.ok{color:#187358}
+output{color:#6949bb;white-space:pre-line} output.ok{color:#187358}
 a{display:block;text-decoration:none;color:#fff;background:#6949bb;padding:11px 12px;text-align:center;border-radius:12px}
 </style>
 </head>
@@ -21,12 +21,12 @@ a{display:block;text-decoration:none;color:#fff;background:#6949bb;padding:11px 
 <main>
 <img src="../branding/lucas-world-v004.svg" alt="Lucas’ World">
 <h1>连接自检</h1>
-<p>本次测试会按普通访问记录。请停留 15 秒，再查看回执。</p>
+<p>本次测试会按普通访问记录。请停留 15 秒。任一路显示已写入即可，两路成功也只算一次。</p>
 <dl>
 <div><dt>测试环境</dt><dd id="environment">脚本尚未启动</dd></div>
 <div><dt>乐园脚本</dt><dd id="script">正在加载…</dd></div>
 <div><dt>写入回执</dt><dd><output id="visit-check">等待连接…</output></dd></div>
-<div id="diagnosis" hidden><dt>统计域名连通性</dt><dd id="network"></dd></div>
+
 </dl>
 <a href="../">打开乐园</a>
 </main>
@@ -35,29 +35,13 @@ var ua = navigator.userAgent
 var el = function (id) {return document.getElementById(id)}
 el('environment').textContent = (/iPhone/i.test(ua)?'iPhone':/Android/i.test(ua)?'Android':'其他设备')+' · '+
  (/MicroMessenger/i.test(ua)?'微信':/Chrome|CriOS/i.test(ua)?'Chrome':/Safari/i.test(ua)?'Safari':'其他浏览器')+' · '+new Date().toLocaleTimeString()
-var tested = false
 var receipt = el('visit-check')
 new MutationObserver(function () {
-  if (receipt.textContent.indexOf('HTTP 204') >= 0) {
-    receipt.className='ok'
-    el('diagnosis').hidden=true
-    return
-  }
-  if (tested || receipt.textContent.indexOf('未收到回执') < 0 || !navigator.onLine) return
-  tested=true
-  el('diagnosis').hidden=false
-  el('network').textContent='正在检查…'
-  var finish = function (message) {el('network').textContent=message}
-  var timeout=setTimeout(function(){finish('连接超时，请换网络后刷新对比')},7000)
-  // An opaque response only confirms the network can reach a host. No session
-  // identifier, page content, credentials or visitor events accompany the probe.
-  fetch('https://lucas-world-events.lucasqrwang.chatgpt.site/',{mode:'no-cors',credentials:'omit',referrerPolicy:'no-referrer',redirect:'error'})
-    .then(function(){clearTimeout(timeout);finish('收到了网络响应，但上报尚未确认')})
-    .catch(function(){clearTimeout(timeout);finish('连接失败，请换网络后刷新对比')})
+  receipt.className = receipt.textContent.indexOf('HTTP 204') >= 0 ? 'ok' : ''
 }).observe(receipt,{childList:true})
 window.addEventListener('error',function(){el('script').textContent='脚本未能运行'})
 if(location.hash)history.replaceState(null,'',location.pathname)
 </script>
-<script src="../visit-v3.js" onload="if(el('script').textContent==='正在加载…')el('script').textContent='已加载'" onerror="el('script').textContent='下载失败'"></script>
+<script src="../visit-v3.js?v=6" onload="if(el('script').textContent==='正在加载…')el('script').textContent='已加载'" onerror="el('script').textContent='下载失败'"></script>
 </body>
 </html>
