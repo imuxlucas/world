@@ -25,8 +25,18 @@
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%23e8ecff'/%3E%3Cpath d='M32 48S12 35 12 23a11 11 0 0 1 20-6 11 11 0 0 1 20 6c0 12-20 25-20 25' fill='%23a9b8ec'/%3E%3C/svg%3E" />
   </head>
   <body>
+    <script>
+      if (location.hash === '#wechat_redirect') history.replaceState(history.state, '', location.pathname + location.search);
+      if (new URLSearchParams(location.search).get('check') === 'visit') {
+        var report = document.createElement('output');
+        report.id = 'visit-check';
+        report.style.cssText = 'position:fixed;top:12px;left:5%;width:90%;box-sizing:border-box;padding:14px 18px;background:#302d43;color:white;border-radius:14px;z-index:2147483647;font:15px/1.6 system-ui;pointer-events:none';
+        report.textContent = '等待上报脚本加载…';
+        document.body.appendChild(report);
+      }
+    </script>
+    <script async src="%BASE_URL%visit-v3.js"></script>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
-    <script type="module" src="/src/visit.ts"></script>
   </body>
 </html>

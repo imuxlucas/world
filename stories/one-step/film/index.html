@@ -8,6 +8,17 @@
   <link rel="stylesheet" href="./film.css">
 </head>
 <body>
+    <script>
+      if (location.hash === '#wechat_redirect') history.replaceState(history.state, '', location.pathname + location.search);
+      if (new URLSearchParams(location.search).get('check') === 'visit') {
+        var report = document.createElement('output');
+        report.id = 'visit-check';
+        report.style.cssText = 'position:fixed;top:12px;left:5%;width:90%;box-sizing:border-box;padding:14px 18px;background:#302d43;color:white;border-radius:14px;z-index:2147483647;font:15px/1.6 system-ui;pointer-events:none';
+        report.textContent = '等待上报脚本加载…';
+        document.body.appendChild(report);
+      }
+    </script>
+    <script async src="%BASE_URL%visit-v3.js"></script>
   <header>
     <a class="brand" href="../../../#park" aria-label="返回 Lucas’ World"><img src="../engraving/mark.svg" alt="Lucas’ World"></a>
     <a id="home" href="#reel">设计之前，先设计结果</a>
@@ -463,6 +474,5 @@
     <a class="note" href="../../../#park">返回 Lucas’ World ↗</a>
   </dialog>
   <script type="module" src="./film.js"></script>
-  <script type="module" src="/src/visit.ts"></script>
 </body>
 </html>
