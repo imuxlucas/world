@@ -1,0 +1,60 @@
+// Run with node scripts/check-visit.mjs. Never download analytics or post real events.
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { runInNewContext } from 'node:vm'
+
+const source = readFileSync(new URL('../public/visit-v3.js',import.meta.url),'utf8')
+const keyPattern = /const baiduSiteId = '([a-f0-9]{32})'/
+assert.match(source,keyPattern)
+const testKey = source.match(keyPattern)[1]
+function setup(opts={}) {
+  const src = opts.key == null ? source : source.replace(keyPattern,"const baiduSiteId = '"+opts.key+"'")
+  const scripts = [], events = {}, visits = []
+  const page = {
+    location:{origin:'https://imuxlucas.github.io',pathname:'/world/',hash:'',...opts.url},
+    navigator:opts.navigator??{}, localStorage:{getItem:()=>opts.disabled?'1':null},
+    document:{
+      hidden:false, getElementById:()=>opts.panel, querySelector:()=>null,
+      head:{appendChild:script=>scripts.push(script)},createElement:()=>({}),
+      addEventListener:(key,fn)=>{events[key]=fn},
+    },
+    crypto:opts.noCrypto?undefined:globalThis.crypto, AbortController,
+    fetch:async(url,{body})=>{visits.push(JSON.parse(body));return {status:204}},
+    setInterval:fn=>{events.tick=fn},setTimeout:()=>0,clearTimeout(){},
+    addEventListener:(key,fn)=>{events[key]=fn},
+    MutationObserver:class{observe(){}}
+  }
+  page.window = page
+  runInNewContext(src,page)
+  const pages=()=>Array.from(page._hmt||[],item=>Array.from(item))
+  return {scripts,events,page,visits,pages}
+}
+const {page,scripts,events,visits,pages}=setup()
+assert.equal(scripts[0].src,'https://hm.baidu.com/hm.js?'+testKey)
+assert.deepEqual(pages(),[['_setAutoPageview',false],['_trackPageview','/world/']])
+events.tick()
+page.document.hidden=true
+events.visibilitychange()
+page.document.hidden=false
+events.visibilitychange()
+assert.equal(visits.length,4)
+assert.equal(pages().length,2)
+page.location.hash='#park/o2/kr1/comparison'
+events.hashchange()
+events.hashchange()
+assert.equal(scripts.length,1)
+assert.equal(pages().length,3)
+assert.deepEqual(pages().at(-1),['_trackPageview','/world/o2/kr1/comparison'])
+events.storage({key:'lucas-world:skip-stats',newValue:'1'})
+page.location.hash='#park'
+events.hashchange()
+assert.equal(pages().length,3)
+assert.ok(visits.at(-1).end)
+for(const options of [{disabled:true},{navigator:{doNotTrack:'1'}},{navigator:{globalPrivacyControl:true}},{url:{origin:'http://localhost'}}]){
+  const r=setup(options)
+  assert.equal(r.scripts.length+r.visits.length,0)
+}
+for(const options of [{key:''},{url:{pathname:'/world/check/'}},{url:{pathname:'/world/office/'}},{panel:{}},{url:{hash:'#studio'}}])assert.equal(setup(options).scripts.length,0)
+assert.equal(setup({noCrypto:true}).scripts.length,1)
+assert.deepEqual(setup({url:{pathname:'/world/stories/one-step/film/',hash:'#reel'}}).pages().at(-1),['_trackPageview','/world/stories/one-step/film/'])
+console.log('Visit checks passed')

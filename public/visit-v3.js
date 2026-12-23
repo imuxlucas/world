@@ -1,4 +1,4 @@
-// Independent of the 3D application and its module graph. No persistent IDs.
+// The first-party session uses a per-page ID. Never pass it to Baidu.
 (function trackPark() {
   'use strict'
   if (location.origin !== 'https://imuxlucas.github.io' || !location.pathname.startsWith('/world/')) return
@@ -11,9 +11,33 @@
   let disabled = signal
   try { disabled = disabled || localStorage.getItem(preference) === '1' } catch {}
   if (disabled) status(signal ? '浏览器已启用防跟踪信号，本次未发送' : '这个浏览器已停用统计，本次未发送')
-  if (!window.crypto || !crypto.getRandomValues || !window.fetch) {
+  // Only the public site ID from the Baidu Tongji installation snippet belongs here.
+  const baiduSiteId = 'a08bbd9f0a7f0664fe53c555a5326d10'
+  let baiduStarted = false
+  let baiduArea = ''
+  function reportPage(next) {
+    if (disabled || next === baiduArea || !/^[a-f0-9]{32}$/.test(baiduSiteId)) return
+    // Keep the diagnostic and dashboard paths out of the site's analytics.
+    if (panel || !/^\/world\/(?:stories\/one-step\/film\/)?(?:index\.html)?$/.test(location.pathname)) return
+    baiduArea = next
+    try {
+      const queue = window._hmt = window._hmt || []
+      if (!baiduStarted) queue.push(['_setAutoPageview', false])
+      const path = next === 'park' ? '/world/' : next === 'flight' ? '/world/stories/one-step/film/' : '/world/' + next
+      queue.push(['_trackPageview', path])
+      if (!baiduStarted) {
+        baiduStarted = true
+        const script = document.createElement('script')
+        script.async = true
+        script.referrerPolicy = 'origin'
+        script.src = 'https://hm.baidu.com/hm.js?' + baiduSiteId
+        document.head.appendChild(script)
+      }
+    } catch { /* A blocked analytics script must not interrupt the park. */ }
+  }
+  const canReportLive = !!(window.crypto && crypto.getRandomValues && window.fetch)
+  if (!canReportLive) {
     status('当前浏览器缺少必需的接口，未发送')
-    return
   }
   function makeId() {
     if (typeof crypto.randomUUID === 'function') return crypto.randomUUID()
@@ -68,11 +92,14 @@
     const film = location.pathname.startsWith('/world/stories/one-step/film/')
     const route = location.hash.match(/^#park\/(o[123])(?:\/(kr[123]))?(\/(?:comparison|archive))?$/)
     if (!film && location.hash && location.hash !== '#park' && !route) {
+      baiduArea = ''
       status('当前页面不在乐园统计范围内')
       return leave()
     }
     const next = film ? 'flight' : route ? route[1] + '/' + (route[2] || 'kr1') + (route[3] || '')
       : document.querySelector('.finder-resource-preview') ? 'dog' : 'park'
+    reportPage(next)
+    if (!canReportLive) return
     if (id && !heartbeat && next === area && document.hidden === hidden) return
     if (!id) id = makeId()
     area = next
