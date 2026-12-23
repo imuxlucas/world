@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src https://jsawqtnmmsxlnxiopqkf.supabase.co; img-src 'self'; script-src 'self'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>乐园连接测试 · Lucas’ World</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:grid;place-items:center;background:#f6f5fb;color:#302b45;font:16px/1.6 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;padding:24px 16px}
+main{max-width:460px;width:100%;background:#fff;border-radius:24px;box-shadow:0 12px 48px #4435720b;padding:clamp(20px,6vw,32px)}
+header,li,footer{display:flex;align-items:center;justify-content:space-between;gap:10px}
+img{width:140px;max-width:48%}header span{border-radius:18px;background:#f2edff;color:#6442af;padding:4px 10px;font-size:13px}
+h1{font-size:24px;letter-spacing:-.03em;margin:24px 0 4px}p,footer{color:#716a82;font-size:14px;margin:0}
+ul{padding:0;margin:20px 0}li{border-top:1px solid #eeebf5;padding:14px 0;align-items:baseline}li:last-child{border-bottom:1px solid #eeebf5}
+li span{flex:none;color:#655d78;font-size:14px}b{font-weight:550;text-align:right;font-size:15px}
+.ok{color:#117555}.bad{color:#ac3c30}
+button{width:100%;background:#6c4ab7;color:white;border:0;border-radius:14px;padding:14px;line-height:1.5;font-family:inherit;font-size:17px;font-weight:600;cursor:pointer}
+button:disabled{opacity:.72;cursor:wait}button:focus-visible{outline:3px solid #31244e;outline-offset:3px}
+footer{margin-top:16px;flex-wrap:wrap;font-variant-numeric:tabular-nums}a{color:#6442af;text-decoration:none}
+</style>
+<script src="./check.js" defer></script>
+</head>
+<body>
+<main>
+<header><img src="../branding/lucas-world-v004.svg" alt="Lucas’ World"><span>Supabase · 东京</span></header>
+<h1>乐园连接测试</h1>
+<p>点击后发送一条模拟入园记录，内容只有随机编号和展区。设备信息仅在本页显示。</p>
+<ul aria-live="polite">
+<li><span>测试环境</span><b id="device">正在识别</b></li>
+<li><span>写入测试</span><b id="write">等待测试</b></li>
+<li><span>访客读取</span><b id="read">等待测试</b></li>
+</ul>
+<button id="start" type="button" disabled>开始测试</button>
+<noscript>请启用 JavaScript 后重试。</noscript>
+<footer><span id="receipt">测试数据与乐园统计分开</span><a href="../">打开乐园</a></footer>
+</main>
+</body>
+</html>
