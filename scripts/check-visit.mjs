@@ -13,7 +13,7 @@ function setup(opts={}) {
   const scripts = [], events = {}, visits = [], direct = []
   const output = {style:{}}
   const page = {
-    URLSearchParams,performance:{getEntriesByType:()=>[{name:"https://hm.baidu.com/hm.gif?test"}]},clearInterval(){},
+    URL,URLSearchParams,performance:{getEntriesByType:()=>[{name:"https://hm.baidu.com/hm.gif?test"}]},clearInterval(){},
     location:{origin:'https://imuxlucas.github.io',pathname:'/world/',hash:'',...opts.url},
     navigator:opts.navigator??{}, localStorage:{getItem:()=>opts.disabled?'1':null},
     document:{
@@ -28,6 +28,7 @@ function setup(opts={}) {
         assert.ok(headers.apikey.startsWith('sb_publishable_'))
         direct.push(JSON.parse(body))
         if(direct.at(-1).p_end)assert.equal(keepalive,true)
+        if(opts.wait)await opts.wait
         if(opts.failDirect)throw Error('unreachable')
       }else{
         assert.ok(url.endsWith('/visit'))
@@ -54,6 +55,7 @@ page.document.hidden=true
 events.visibilitychange()
 page.document.hidden=false
 events.visibilitychange()
+await new Promise(resolve=>setImmediate(resolve))
 assert.equal(visits.length,4)
 assert.equal(pages().length,2)
 page.location.hash='#park/o2/kr1/comparison'
@@ -86,4 +88,32 @@ const diagnostic=setup({url:{search:'?check=baidu'}})
 diagnostic.scripts[0].onload()
 diagnostic.events.probe()
 assert.match(diagnostic.output.textContent,/已发出百度统计请求/)
-console.log('Visit checks passed')
+const paths=['o1','o2','o3'].flatMap(o=>[1,2,3].map(n=>o+'/kr'+n))
+paths.push('o2/kr1/comparison','o3/kr3/archive','o1/kr2')
+let release
+const wait=new Promise(resolve=>{release=resolve})
+const run=setup({wait})
+run.page.location.hash='#park/o1/kr2'
+for(const path of paths){
+  const event={newURL:'https://imuxlucas.github.io/world/#park/'+path}
+  run.events.hashchange(event)
+  run.events.hashchange(event)
+}
+await new Promise(resolve=>setImmediate(resolve))
+const expected=['park',...paths]
+assert.equal(run.direct.length,1)
+assert.deepEqual(run.visits.map(v=>v.area),expected)
+release()
+await new Promise(resolve=>setImmediate(resolve))
+assert.deepEqual(run.direct.map(v=>v.p_area),expected)
+assert.deepEqual(run.direct.map(v=>v.p_seq),expected.map((_,i)=>i+1))
+assert.deepEqual(run.pages().slice(2).map(v=>v[1]),paths.map(v=>'/world/'+v))
+for(const path of paths)assert.equal(setup({url:{hash:'#park/'+path}}).direct[0].p_area,path)
+assert.equal(setup({url:{hash:'#park/o3'}}).direct[0].p_area,'o3/kr1')
+assert.equal(setup({url:{hash:'#park/o1/kr3/archive'}}).direct[0].p_area,'o1/kr3')
+const leaving=setup()
+for(const path of paths)leaving.events.hashchange({newURL:'https://imuxlucas.github.io/world/#park/'+path})
+leaving.events.pagehide()
+assert.deepEqual(leaving.visits.slice(0,-1).map(v=>v.area),expected)
+assert.ok(leaving.direct.at(-1).p_end)
+console.log('Visit checks passed: nine KRs, subpages, direct links, rapid changes, revisits, independent transports and pagehide')
